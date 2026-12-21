@@ -13,7 +13,7 @@
     },
     "menu": {
       "title": "Menu",
-      "description": "Explore NEERAV and tailor your view.",
+      "description": "Explore SHUNNO and tailor your view.",
       "open": "Open navigation menu",
       "close": "Close navigation menu"
     },
@@ -29,7 +29,7 @@
     }
   },
   "Hero": {
-    "tagline": "Next-generation Education, Examination, Resources and Assessment Vault",
+    "tagline": "Study Hub for Understanding, Navigating & Nailing Objectives",
     "headline": {
       "line1": "Learn Smarter.",
       "line2": "Prepare Better.",
