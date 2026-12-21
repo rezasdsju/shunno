@@ -3,8 +3,12 @@
 NEERAV is an educational web application planned to bring question banking, online examinations, practice tests, and study materials together in one platform.
 
 > **Project status:** Initial implementation stage. The API and web frontend foundations are set up, including a responsive site header; section pages, MongoDB, authentication, and product features are not implemented yet.
-https://neerav-edu.vercel.app/
-https://neerav-api.vercel.app/
+
+## Live
+
+- Website: [neerav-edu.vercel.app](https://neerav-edu.vercel.app/)
+- API base URL: [neerav-api.vercel.app](https://neerav-api.vercel.app/)
+
 ## Planned Features
 
 - **Question Bank** — confirmed question types are Single Choice, Multiple Choice, and True/False.
@@ -25,7 +29,7 @@ https://neerav-api.vercel.app/
 - Google Authentication
 - pnpm workspaces
 
-The stack is approved. The Express.js and TypeScript API foundation and the Next.js, TypeScript, Tailwind CSS, and shadcn/ui frontend foundation are set up. MongoDB, Google Authentication, and pnpm workspaces are not initialized.
+The stack is approved. The Express.js and TypeScript API foundation and the Next.js, TypeScript, Tailwind CSS, and shadcn/ui frontend foundation are set up. MongoDB and Google sign-in are wired through Better Auth; pnpm workspaces are not initialized.
 
 ## API Setup
 
@@ -68,7 +72,16 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home page currently renders a placeholder heading under a responsive NEERAV header with navigation links, language (বাংলা / English) and theme (Light / Dark) controls, and Login / Sign Up links. The interface uses Geist for UI and Latin text and Noto Serif Bengali for Bangla text. The navigation links target planned section and authentication routes that are not implemented yet, and the frontend does not call the API.
+Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home page includes a responsive hero under a NEERAV header with navigation links, language (বাংলা / English) and theme (Light / Dark) controls, and Login / Register links. The interface uses Geist for UI and Latin text and Noto Serif Bengali for Bangla text. Auth routes are implemented at `/login` and `/register` using Better Auth; the other section links and the separate Express API are not implemented yet.
+
+Create `web/.env` from `web/.env.example` and set:
+
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Google OAuth.
+- `MONGODB_URI` with the database username and password.
+- `DB_NAME=neerav`.
+- `BETTER_AUTH_SECRET` — generate a long random value, for example `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+
+For local Google OAuth, register the redirect URI `http://localhost:3000/api/auth/callback/google` in Google Cloud. Use the equivalent production callback URL when deployed. Email verification is out of scope; password reset and profile management are not implemented yet.
 
 Web scripts:
 
