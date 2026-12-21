@@ -1,9 +1,9 @@
-# NEERAV — Project Structure
+# SHUNNO — Project Structure
 
 **Status:** Reflects the current repository. The API and web frontend foundations, Better Auth, user menu, and documentation exist.
 
 ```text
-neerav/
+shunno/
 ├── AGENTS.md
 ├── README.md
 ├── .gitignore
@@ -102,4 +102,4 @@ neerav/
 - Authentication runs in `web/` through Better Auth and MongoDB. The separate Express API is not the auth server and is not connected to the web app yet.
 - Frontend components are grouped by responsibility: `ui/` holds primitives, `auth/` holds auth forms, `layout/` holds site-wide layout components including the user menu, `shared/` holds reusable app-level controls including the avatar, `providers/` holds client-side providers, and `home/` holds page sections. Shared navigation configuration lives in `src/config/`, language preference storage in `src/lib/language.ts`, and auth/database helpers in `src/lib/auth.ts`, `src/lib/auth-client.ts`, and `src/lib/mongo.ts`.
 - Generated files such as `api/dist/`, `web/.next/`, `web/next-env.d.ts`, and `web/tsconfig.tsbuildinfo` are ignored by Git.
-- Better Auth manages its own `user`, `session`, `account`, and `verification` collections in MongoDB. Product-domain collections are not implemented yet.
+- Better Auth manages its own `user`, `session`, `account`, `verification`, and `rateLimit` collections in MongoDB. Product-domain collections are not implemented yet.

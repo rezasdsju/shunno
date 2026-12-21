@@ -1,12 +1,12 @@
-# NEERAV
+# SHUNNO
 
-NEERAV is an educational web application planned to bring question banking, online examinations, practice tests, and study materials together in one platform.
+SHUNNO is an educational web application planned to bring question banking, online examinations, practice tests, and study materials together in one platform.
 
-> **Project status:** Initial implementation stage. The API and web frontend foundations are set up, including a responsive site header; section pages, MongoDB, authentication, and product features are not implemented yet.
+> **Project status:** Initial implementation stage. The API and web frontend foundations are set up, including a responsive site header and authentication; section pages and product features are not implemented yet.
 
 ## Live
 
-- Website: [neerav-edu.vercel.app](https://neerav-edu.vercel.app/)
+- Website: [shunno-uv.vercel.app](https://shunno-uv.vercel.app/)
 - API base URL: [neerav-api.vercel.app](https://neerav-api.vercel.app/)
 
 ## Planned Features
@@ -47,7 +47,7 @@ Open [http://localhost:5000/](http://localhost:5000/) in a browser. The root end
 
 ```json
 {
-  "message": "NEERAV API is running"
+  "message": "SHUNNO API is running"
 }
 ```
 
@@ -72,7 +72,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home page includes a responsive hero under a NEERAV header with navigation links, language (বাংলা / English) and theme (Light / Dark) controls, and Login / Register links. The interface uses Geist for UI and Latin text and Noto Serif Bengali for Bangla text. Auth routes are implemented at `/login` and `/register` using Better Auth; the other section links and the separate Express API are not implemented yet.
+Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home page includes a responsive hero under a SHUNNO header with navigation links, language (বাংলা / English) and theme (Light / Dark) controls, and Login / Register links. The interface uses Geist for UI and Latin text and Noto Serif Bengali for Bangla text. Auth routes are implemented at `/login` and `/register` using Better Auth; the other section links and the separate Express API are not implemented yet.
 
 Create `web/.env` from `web/.env.example` and set:
 

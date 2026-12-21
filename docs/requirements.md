@@ -1,17 +1,17 @@
-# NEERAV — Requirements
+# SHUNNO — Requirements
 
 **Status:** Initial requirements baseline. The API and web frontend foundations are implemented; product features are not implemented yet.
 
 ## 1. Project Overview
 
-NEERAV is an educational web application planned to provide four product areas:
+SHUNNO is an educational web application planned to provide four product areas:
 
 - Question Bank
 - Online Examinations
 - Practice Tests
 - PDF Library and Study Materials
 
-**Approved technology stack:** Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Express.js, MongoDB, Google Authentication, and pnpm workspaces. The stack is approved. The Express.js/TypeScript API foundation and the Next.js/TypeScript/Tailwind CSS/shadcn/ui frontend foundation are set up; MongoDB, Google Authentication, and pnpm workspaces are not initialized.
+**Approved technology stack:** Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Express.js, MongoDB, Google Authentication, and pnpm workspaces. The stack is approved. The Express.js/TypeScript API foundation and the Next.js/TypeScript/Tailwind CSS/shadcn/ui frontend foundation are set up. MongoDB access and Google sign-in are wired through Better Auth in the web app; pnpm workspaces are not initialized.
 
 ## 2. Project Goals
 
@@ -23,7 +23,7 @@ NEERAV is an educational web application planned to provide four product areas:
 
 ## 3. Target Users
 
-- **Students:** members of the public who register to use NEERAV's learning and assessment features.
+- **Students:** members of the public who register to use SHUNNO's learning and assessment features.
 - **Administrators:** users with an administrative role on the platform. Their specific responsibilities are not yet defined.
 
 No additional user types have been confirmed.
@@ -75,6 +75,6 @@ The following are not yet approved requirements:
 - **Scoring and results:** scoring rules for Multiple Choice questions, pass criteria, and when or how students can review answers and results.
 - **Practice Tests:** timing, feedback, attempts, and whether questions are shared with or separate from the Question Bank.
 - **PDF Library:** upload and organization workflow, view/download/print permissions, and content licensing.
-- **Commercial model:** whether NEERAV is free, paid, or access-controlled.
+- **Commercial model:** whether SHUNNO is free, paid, or access-controlled.
 - **Privacy and compliance:** minimum user age, consent, data retention, and applicable legal or education regulations.
 - **Non-functional expectations:** expected concurrent exam load, availability, supported devices and browsers, languages, and accessibility requirements.
