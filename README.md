@@ -2,7 +2,7 @@
 
 NEERAV is an educational web application planned to bring question banking, online examinations, practice tests, and study materials together in one platform.
 
-> **Project status:** Initial implementation stage. The API foundation is set up; frontend, MongoDB, authentication, and product features are not implemented yet.
+> **Project status:** Initial implementation stage. The API and web frontend foundations are set up; MongoDB, authentication, and product features are not implemented yet.
 
 ## Planned Features
 
@@ -24,7 +24,7 @@ NEERAV is an educational web application planned to bring question banking, onli
 - Google Authentication
 - pnpm workspaces
 
-The stack is approved. Only the Express.js and TypeScript API foundation is currently set up; the remaining stack is not initialized.
+The stack is approved. The Express.js and TypeScript API foundation and the Next.js, TypeScript, Tailwind CSS, and shadcn/ui frontend foundation are set up. MongoDB, Google Authentication, and pnpm workspaces are not initialized.
 
 ## API Setup
 
@@ -55,12 +55,33 @@ API scripts:
 - `npm run build` — compiles to `dist/`
 - `npm start` — runs the compiled server
 
+## Web Setup
+
+The frontend is a standalone npm package in [`web/`](web/).
+
+Requirements: Node.js 20 or newer and npm.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000/](http://localhost:3000/) in a browser. The current page is a minimal placeholder; frontend features and API integration are not implemented yet.
+
+Web scripts:
+
+- `npm run lint` — runs ESLint
+- `npm run typecheck` — runs TypeScript type checking
+- `npm run build` — creates a production build
+- `npm start` — runs the production server
+
 ## Documentation
 
 Project documentation is maintained in [`docs/`](docs/) and updated incrementally as the project progresses.
 
 - [Requirements](docs/requirements.md) — confirmed requirements, out-of-scope items, and pending decisions.
-- [Architecture](docs/architecture.md) — approved technology stack and current API implementation.
+- [Architecture](docs/architecture.md) — approved technology stack and current API and web implementation.
 - [API Documentation](docs/api-documentation.md) — implemented API endpoints.
 - [Project Structure](docs/project-structure.md) — current repository layout.
 - [Development Progress](docs/development-progress.md) — completed and pending work.
