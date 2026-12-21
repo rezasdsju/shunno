@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { IntlProvider } from "@/components/providers/intl-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SkipLink } from "@/components/shared/skip-link";
+import { Toaster } from "@/components/providers/toaster";
 import { getSiteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -97,6 +98,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SiteHeader />
             {children}
           </IntlProvider>
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>
