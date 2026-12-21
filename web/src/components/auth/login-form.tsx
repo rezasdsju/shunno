@@ -1,0 +1,210 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Loader2Icon } from "lucide-react";
+import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { GoogleIcon } from "@/components/auth/google-icon";
+
+const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email address."),
+  password: z.string().min(1, "Enter your password."),
+});
+
+type LoginValues = z.infer<typeof loginSchema>;
+
+export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [googlePending, setGooglePending] = useState(false);
+
+  const form = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  const isSubmitting = form.formState.isSubmitting;
+
+  useEffect(() => {
+    if (isPending) {
+      return;
+    }
+
+    if (session) {
+      void router.replace("/");
+      router.refresh();
+    }
+  }, [isPending, session, router]);
+
+  if (isPending) {
+    return (
+      <Card className="w-full">
+        <CardContent className="flex h-48 items-center justify-center">
+          <Loader2Icon className="text-muted-foreground size-6 animate-spin" />
+          <span className="sr-only">Loading session</span>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (session) {
+    return null;
+  }
+
+  async function onSubmit(values: LoginValues) {
+    try {
+      const { error } = await authClient.signIn.email({
+        email: values.email,
+        password: values.password,
+      });
+
+      if (error) {
+        toast.error("Sign in failed", {
+          description:
+            error.message ?? "Check your email and password and try again.",
+          duration: 5000,
+        });
+        return;
+      }
+
+      toast.success("Signed in successfully", {
+        description: "Welcome back to NEERAV.",
+      });
+
+      router.replace("/");
+      router.refresh();
+    } catch {
+      toast.error("Sign in failed", {
+        description: "Something went wrong. Please try again.",
+        duration: 5000,
+      });
+    }
+  }
+
+  async function onGoogle() {
+    setGooglePending(true);
+
+    try {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/",
+      });
+    } catch {
+      toast.error("Google sign-in failed", {
+        description: "You could not start Google sign-in. Please try again.",
+        duration: 5000,
+      });
+      setGooglePending(false);
+    }
+  }
+
+  return (
+    <Card className="w-full">
+      <CardHeader className="text-center">
+        <CardTitle className="text-2xl">Sign in</CardTitle>
+        <CardDescription>
+          Access your account with email or Google.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-6">
+        {googleEnabled ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting || googlePending}
+              onClick={onGoogle}
+            >
+              {googlePending ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <GoogleIcon />
+              )}
+              Continue with Google
+            </Button>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="h-px w-full border-t border-border" />
+              </div>
+              <div className="relative flex justify-center text-xs">
+                <span className="bg-card text-muted-foreground px-2">or</span>
+              </div>
+            </div>
+          </>
+        ) : null}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              disabled={isSubmitting || googlePending}
+              aria-invalid={form.formState.errors.email ? true : undefined}
+              {...form.register("email")}
+            />
+            {form.formState.errors.email ? (
+              <p className="text-destructive text-sm">
+                {form.formState.errors.email.message}
+              </p>
+            ) : null}
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              disabled={isSubmitting || googlePending}
+              aria-invalid={form.formState.errors.password ? true : undefined}
+              {...form.register("password")}
+            />
+            {form.formState.errors.password ? (
+              <p className="text-destructive text-sm">
+                {form.formState.errors.password.message}
+              </p>
+            ) : null}
+          </div>
+          <Button type="submit" disabled={isSubmitting || googlePending}>
+            {isSubmitting ? (
+              <>
+                <Loader2Icon className="size-4 animate-spin" />
+                Signing in...
+              </>
+            ) : (
+              "Sign in"
+            )}
+          </Button>
+        </form>
+      </CardContent>
+      <CardFooter className="justify-center border-t px-6 py-4 text-sm text-muted-foreground">
+        Don&apos;t have an account?{" "}
+        <a
+          href="/register"
+          className="text-primary font-medium underline-offset-4 hover:underline"
+        >
+          Create one
+        </a>
+      </CardFooter>
+    </Card>
+  );
+}

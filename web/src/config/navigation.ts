@@ -8,7 +8,7 @@ export const NAV_ITEMS = [
 
 export const AUTH_ROUTES = {
   login: "/login",
-  signUp: "/signup",
+  signUp: "/register",
 } as const;
 
 export type NavigationItemKey = (typeof NAV_ITEMS)[number]["key"];
