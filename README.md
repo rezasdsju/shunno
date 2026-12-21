@@ -2,7 +2,7 @@
 
 NEERAV is an educational web application planned to bring question banking, online examinations, practice tests, and study materials together in one platform.
 
-> **Project status:** Initial implementation stage. The API and web frontend foundations are set up; MongoDB, authentication, and product features are not implemented yet.
+> **Project status:** Initial implementation stage. The API and web frontend foundations are set up, including a responsive site header; section pages, MongoDB, authentication, and product features are not implemented yet.
 
 ## Planned Features
 
@@ -67,7 +67,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000/](http://localhost:3000/) in a browser. The current page is a minimal placeholder; frontend features and API integration are not implemented yet.
+Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home page currently renders a placeholder heading under a responsive NEERAV header with navigation links, language (বাংলা / English) and theme (Light / Dark) controls, and Login / Sign Up links. The navigation links target planned section and authentication routes that are not implemented yet, and the frontend does not call the API.
 
 Web scripts:
 
