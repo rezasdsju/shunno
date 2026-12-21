@@ -15,17 +15,17 @@ async function createAuth() {
   const googleProvider =
     googleClientId && googleClientSecret
       ? {
-          google: {
-            clientId: googleClientId,
-            clientSecret: googleClientSecret,
-          },
-        }
+        google: {
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+        },
+      }
       : undefined;
 
   const db = await getDb();
 
   return betterAuth({
-    appName: "NEERAV",
+    appName: "SHUNNO",
     baseURL: getSiteUrl(),
     secret,
     database: mongodbAdapter(db, { transaction: false }),
@@ -43,7 +43,7 @@ async function createAuth() {
     user: {
       additionalFields: {
         role: {
-          type: "string",
+          type: ["student", "admin"],
           defaultValue: "student",
           input: false,
         },
