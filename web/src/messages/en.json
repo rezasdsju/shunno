@@ -1,0 +1,42 @@
+{
+  "Navigation": {
+    "items": {
+      "home": "Home",
+      "questionBank": "Question Bank",
+      "examinations": "Examinations",
+      "studyMaterials": "Study Materials",
+      "practice": "Practice"
+    },
+    "auth": {
+      "login": "Login",
+      "signUp": "Sign Up"
+    },
+    "menu": {
+      "title": "Menu",
+      "description": "Explore NEERAV and tailor your view.",
+      "open": "Open navigation menu",
+      "close": "Close navigation menu"
+    },
+    "labels": {
+      "mainNavigation": "Main navigation",
+      "mobileNavigation": "Mobile navigation",
+      "language": "Language",
+      "theme": "Theme"
+    },
+    "actions": {
+      "toggleTheme": "Toggle light and dark theme",
+      "skipToContent": "Skip to main content"
+    }
+  },
+  "Hero": {
+    "tagline": "Next-generation Education, Examination, Resources and Assessment Vault",
+    "headline": {
+      "line1": "Learn Smarter.",
+      "line2": "Prepare Better.",
+      "line3": "Achieve More."
+    },
+    "description": "Access quality study materials, practice questions, online examinations, and essential learning resources—all in one place.",
+    "primaryCta": "Explore Resources",
+    "secondaryCta": "Take an Exam"
+  }
+}
