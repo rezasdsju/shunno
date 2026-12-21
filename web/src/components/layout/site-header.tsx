@@ -1,125 +1,188 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRightIcon, BookOpenIcon, MenuIcon } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowRightIcon, MenuIcon } from "lucide-react";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { LanguageToggle } from "@/components/shared/language-toggle";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import {
   AUTH_ROUTES,
   isActiveRoute,
-  NAVIGATION_COPY,
   NAV_ITEMS,
+  type NavigationItemKey,
 } from "@/config/navigation";
-import {
-  getServerLanguage,
-  getStoredLanguage,
-  setStoredLanguage,
-  subscribeToLanguage,
-} from "@/lib/language";
+import { setStoredLanguage } from "@/lib/language";
 import { cn } from "@/lib/utils";
+import styles from "./site-header.module.css";
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const language = useSyncExternalStore(
-    subscribeToLanguage,
-    getStoredLanguage,
-    getServerLanguage,
-  );
+  const t = useTranslations("Navigation");
+  const language = useLocale();
   const [menuOpen, setMenuOpen] = useState(false);
-  const copy = NAVIGATION_COPY[language];
+  const dockRef = useRef<HTMLDivElement>(null);
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const frameRef = useRef<number | null>(null);
+
+  const getItemLabel = (key: NavigationItemKey) => t(`items.${key}`);
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+      }
+    };
+  }, []);
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") {
+      return;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    pointerRef.current = {
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top,
+    };
+
+    if (frameRef.current !== null) {
+      return;
+    }
+
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = null;
+      const dock = dockRef.current;
+
+      if (!dock) {
+        return;
+      }
+
+      dock.style.setProperty("--spotlight-x", `${pointerRef.current.x}px`);
+      dock.style.setProperty("--spotlight-y", `${pointerRef.current.y}px`);
+    });
+  };
 
   return (
-    <header
-      lang={language}
-      className={cn(
-        "sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70",
-        language === "bn" && "font-bengali",
-      )}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:h-[4.5rem] lg:px-8">
-        <Link
-          href="/"
-          aria-label="NEERAV"
-          className="group flex shrink-0 items-center gap-2.5 rounded-xl font-sans outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/25 ring-1 ring-primary/15 transition-transform duration-200 group-hover:scale-[1.03]"
-          >
-            <BookOpenIcon className="size-[18px]" />
-          </span>
-          <span className="text-[1.0625rem] leading-none font-semibold tracking-[-0.025em] text-foreground">
-            NEERAV
-          </span>
-        </Link>
+    <>
+      <div aria-hidden="true" className="h-3 lg:h-4" />
+      <header
+        lang={language}
+        className="sticky top-0 z-50 px-3 sm:px-5 lg:px-6"
+      >
+      <div
+        ref={dockRef}
+        onPointerMove={handlePointerMove}
+        className={cn(
+          styles.dock,
+          "group/dock relative mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-4 overflow-hidden rounded-[1.35rem] border border-border/70 bg-background/80 px-3 backdrop-blur-2xl supports-[backdrop-filter]:bg-background/70 sm:px-4 lg:h-[4.5rem] lg:px-5",
+          language === "bn" && "font-bengali",
+        )}
+      >
+        <div aria-hidden="true" className={styles.spotlight} />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"
+        />
+
+        <BrandLogo className="relative z-10" />
 
         <nav
-          aria-label={copy.mainNavigation}
-          className="hidden flex-1 items-center justify-center xl:flex"
+          aria-label={t("labels.mainNavigation")}
+          className="relative z-10 hidden flex-1 items-center justify-center xl:flex"
         >
-          <div className="inline-flex items-center gap-0.5 rounded-full border border-border/70 bg-muted/40 p-1">
+          <ul className="flex items-center gap-0.5">
             {NAV_ITEMS.map((item) => {
               const isActive = isActiveRoute(item.href, pathname);
+              const label = getItemLabel(item.key);
 
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "inline-flex h-8 items-center justify-center rounded-full px-3.5 text-sm leading-none font-medium whitespace-nowrap transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                    isActive
-                      ? "bg-background text-primary shadow-sm ring-1 ring-border/60"
-                      : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
-                  )}
-                >
-                  {copy[item.key]}
-                </Link>
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "group/nav relative inline-flex h-10 items-center rounded-full px-3.5 text-[13.5px] font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                      isActive
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute inset-0 rounded-full transition-all duration-300 ease-out",
+                        isActive
+                          ? "scale-95 bg-muted/70 opacity-0"
+                          : "scale-90 bg-muted/70 opacity-0 group-hover/nav:scale-100 group-hover/nav:opacity-100 group-focus-visible/nav:scale-100 group-focus-visible/nav:opacity-100",
+                      )}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        styles.activePill,
+                        "absolute inset-0 overflow-hidden rounded-full transition-all duration-300 ease-out",
+                        isActive ? "scale-100 opacity-100" : "scale-95 opacity-0",
+                      )}
+                    >
+                      <span className={styles.activeSheen} />
+                    </span>
+                    <span className="relative z-10 whitespace-nowrap transition-transform duration-300 ease-out group-hover/nav:-translate-y-px">
+                      {label}
+                    </span>
+                  </Link>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2 xl:flex">
+        <div className="relative z-10 hidden shrink-0 items-center gap-1.5 xl:flex">
           <LanguageToggle
             value={language}
             onChange={setStoredLanguage}
-            label={copy.language}
+            label={t("labels.language")}
           />
-          <ThemeToggle
-            labels={{
-              light: copy.light,
-              dark: copy.dark,
-              toggle: copy.toggleTheme,
-            }}
-          />
-          <span aria-hidden="true" className="mx-1 h-5 w-px bg-border/80" />
+          <ThemeToggle labels={{ toggle: t("actions.toggleTheme") }} />
+          <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-border/80" />
           <Link
             href={AUTH_ROUTES.login}
-            className={buttonVariants({
-              variant: "ghost",
-              size: "lg",
-              className: "rounded-full px-3.5 text-muted-foreground hover:text-foreground",
-            })}
+            className="group/login relative inline-flex h-9 items-center rounded-lg px-3 text-[13.5px] font-medium text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
-            {copy.login}
+            <span>{t("auth.login")}</span>
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-3 bottom-1 h-px origin-left scale-x-0 rounded-full bg-primary transition-transform duration-300 group-hover/login:scale-x-100"
+            />
           </Link>
           <Link
             href={AUTH_ROUTES.signUp}
-            className={buttonVariants({
-              size: "lg",
-              className: "group/cta gap-1.5 rounded-full px-4 shadow-sm shadow-primary/25",
-            })}
+            className={cn(
+              buttonVariants({
+                size: "lg",
+                className:
+                  "group/cta relative h-10 gap-1.5 overflow-hidden rounded-xl px-4 text-[13px] font-semibold shadow-md shadow-primary/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/30",
+              }),
+              styles.signUpButton,
+            )}
           >
-            {copy.signUp}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover/cta:translate-x-full"
+            />
+            <span className="relative">{t("auth.signUp")}</span>
             <ArrowRightIcon
               aria-hidden="true"
-              className="size-3.5 transition-transform duration-200 group-hover/cta:translate-x-0.5"
+              className="relative size-3.5 transition-transform duration-300 group-hover/cta:translate-x-0.5"
             />
           </Link>
         </div>
@@ -127,29 +190,23 @@ export function SiteHeader() {
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger
             render={
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                size="icon-lg"
-                className="size-10 shrink-0 rounded-xl border-border/70 bg-background/70 shadow-sm hover:bg-muted xl:hidden"
-                aria-label={copy.openMenu}
+                aria-label={t("menu.open")}
+                className="group/menu inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-border/70 bg-background/70 px-3.5 text-xs font-semibold text-foreground shadow-sm transition-all duration-200 outline-none hover:border-primary/25 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background xl:hidden"
               />
             }
           >
-            <MenuIcon aria-hidden="true" className="size-5" />
+            <MenuIcon
+              aria-hidden="true"
+              className="size-4 transition-transform duration-300 group-hover/menu:scale-110"
+            />
+            <span>{t("menu.title")}</span>
           </SheetTrigger>
-          <MobileNav
-            copy={copy}
-            language={language}
-            onLanguageChange={setStoredLanguage}
-            onNavigate={() => setMenuOpen(false)}
-          />
+          <MobileNav onNavigate={() => setMenuOpen(false)} />
         </Sheet>
       </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent"
-      />
     </header>
+    </>
   );
 }

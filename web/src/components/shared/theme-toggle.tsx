@@ -6,8 +6,6 @@ import { cn } from "@/lib/utils";
 
 type ThemeToggleProps = {
   labels: {
-    light: string;
-    dark: string;
     toggle: string;
   };
   className?: string;
@@ -23,20 +21,18 @@ export function ThemeToggle({ labels, className }: ThemeToggleProps) {
       aria-label={labels.toggle}
       title={labels.toggle}
       className={cn(
-        "group/theme inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-background/70 px-3 text-xs font-medium text-foreground shadow-sm transition-colors duration-200 outline-none hover:border-border hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "group/theme relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-border/70 bg-background/70 text-foreground shadow-sm transition-all duration-300 outline-none hover:border-primary/30 hover:bg-muted hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
     >
       <SunIcon
         aria-hidden="true"
-        className="size-4 shrink-0 transition-transform duration-300 group-hover/theme:rotate-12 dark:hidden"
+        className="size-4 rotate-0 scale-100 transition-all duration-500 ease-out group-hover/theme:rotate-45 dark:-rotate-90 dark:scale-0"
       />
       <MoonIcon
         aria-hidden="true"
-        className="hidden size-4 shrink-0 transition-transform duration-300 group-hover/theme:-rotate-12 dark:block"
+        className="absolute size-4 -rotate-90 scale-0 transition-all duration-500 ease-out group-hover/theme:-rotate-45 dark:rotate-0 dark:scale-100"
       />
-      <span className="leading-none dark:hidden">{labels.light}</span>
-      <span className="hidden leading-none dark:inline">{labels.dark}</span>
     </button>
   );
 }
