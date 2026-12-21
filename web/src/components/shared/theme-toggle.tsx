@@ -23,14 +23,20 @@ export function ThemeToggle({ labels, className }: ThemeToggleProps) {
       aria-label={labels.toggle}
       title={labels.toggle}
       className={cn(
-        "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground shadow-sm transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+        "group/theme inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-border/70 bg-background/70 px-3 text-xs font-medium text-foreground shadow-sm transition-colors duration-200 outline-none hover:border-border hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
     >
-      <SunIcon aria-hidden="true" className="size-3.5 dark:hidden" />
-      <MoonIcon aria-hidden="true" className="hidden size-3.5 dark:block" />
-      <span className="dark:hidden">{labels.light}</span>
-      <span className="hidden dark:inline">{labels.dark}</span>
+      <SunIcon
+        aria-hidden="true"
+        className="size-4 shrink-0 transition-transform duration-300 group-hover/theme:rotate-12 dark:hidden"
+      />
+      <MoonIcon
+        aria-hidden="true"
+        className="hidden size-4 shrink-0 transition-transform duration-300 group-hover/theme:-rotate-12 dark:block"
+      />
+      <span className="leading-none dark:hidden">{labels.light}</span>
+      <span className="hidden leading-none dark:inline">{labels.dark}</span>
     </button>
   );
 }

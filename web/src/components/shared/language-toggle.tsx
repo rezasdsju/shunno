@@ -2,8 +2,8 @@ import type { Language } from "@/lib/language";
 import { cn } from "@/lib/utils";
 
 const OPTIONS = [
-  { value: "bn", label: "বাংলা", lang: "bn" },
-  { value: "en", label: "English", lang: "en" },
+  { value: "bn", label: "বাংলা", lang: "bn", fontClassName: "font-bengali" },
+  { value: "en", label: "English", lang: "en", fontClassName: "font-sans" },
 ] as const;
 
 type LanguageToggleProps = {
@@ -24,7 +24,7 @@ export function LanguageToggle({
       role="group"
       aria-label={label}
       className={cn(
-        "inline-flex items-center rounded-lg border border-border bg-muted/50 p-0.5",
+        "inline-flex h-9 items-center rounded-full border border-border/70 bg-muted/40 p-1",
         className,
       )}
     >
@@ -39,9 +39,10 @@ export function LanguageToggle({
             aria-pressed={isActive}
             onClick={() => onChange(option.value)}
             className={cn(
-              "h-7 cursor-pointer rounded-md px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "flex h-7 cursor-pointer items-center rounded-full px-2.5 text-xs leading-none font-medium transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+              option.fontClassName,
               isActive
-                ? "bg-background text-foreground shadow-sm"
+                ? "bg-background text-foreground shadow-sm ring-1 ring-border/60"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
