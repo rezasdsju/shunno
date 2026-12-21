@@ -3,7 +3,8 @@
 NEERAV is an educational web application planned to bring question banking, online examinations, practice tests, and study materials together in one platform.
 
 > **Project status:** Initial implementation stage. The API and web frontend foundations are set up, including a responsive site header; section pages, MongoDB, authentication, and product features are not implemented yet.
-
+https://neerav-edu.vercel.app/
+https://neerav-api.vercel.app/
 ## Planned Features
 
 - **Question Bank** — confirmed question types are Single Choice, Multiple Choice, and True/False.
