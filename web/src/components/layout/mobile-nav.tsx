@@ -86,9 +86,9 @@ export function MobileNav({
           <div className="min-w-0 space-y-3">
             <div className="flex items-center gap-2.5">
               <BrandMark className="size-8 rounded-[0.65rem]" />
-              <span className="font-sans text-[10px] font-semibold tracking-[0.2em] text-primary uppercase">
-                NEERAV
-              </span>
+<span className="font-sans text-[10px] font-semibold tracking-[-0.04em] text-primary uppercase">
+  SHUNNO
+</span>
             </div>
             <div className="space-y-1">
               <SheetTitle className="text-xl font-semibold tracking-tight">
