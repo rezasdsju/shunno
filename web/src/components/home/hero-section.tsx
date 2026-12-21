@@ -58,7 +58,7 @@ export function HeroSection() {
                 aria-hidden="true"
                 className={cn(styles.eyebrowIcon, "size-3.5")}
               />
-              NEERAV
+              SHUNNO
             </span>
             <span
               aria-hidden="true"

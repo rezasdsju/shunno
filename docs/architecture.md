@@ -1,4 +1,4 @@
-# NEERAV — Architecture
+# SHUNNO — Architecture
 
 **Status:** API and web frontend foundations implemented, including the responsive site header, Better Auth (email/password and Google), MongoDB access, login/register pages, and the home hero. Section pages, password reset, email verification, profile management, and product features are not implemented yet.
 
@@ -17,7 +17,7 @@
 
 - `api/src/app.ts` creates the Express application and defines the root route.
 - `api/src/server.ts` starts the HTTP server on port `5000` (overridable with the `PORT` environment variable).
-- `GET /` returns `{ "message": "NEERAV API is running" }` as JSON.
+- `GET /` returns `{ "message": "SHUNNO API is running" }` as JSON.
 - `api/test/app.test.ts` verifies the root endpoint.
 - The API uses TypeScript, runs with `tsx` in development, and compiles to `dist/` for production.
 
@@ -26,7 +26,7 @@
 - `web/src/app/layout.tsx` defines the root layout, metadata, fonts, theme provider, and site header. `next/font/google` loads Geist for UI and Latin text and Noto Serif Bengali for Bangla text (`--font-bengali`).
 - `web/src/app/page.tsx` renders the responsive home hero with a CTA, an animated visual, metadata, and JSON-LD; product features are not implemented yet.
 - `web/src/app/globals.css`, `web/components.json`, and `web/src/lib/utils.ts` configure Tailwind CSS and shadcn/ui.
-- `web/src/components/layout/site-header.tsx` renders a sticky, responsive header with the NEERAV logo, centered desktop navigation, language and theme controls, Login and Sign Up links, and a mobile menu trigger. It appears at `xl` widths and above and collapses to the mobile menu below `xl`.
+- `web/src/components/layout/site-header.tsx` renders a sticky, responsive header with the SHUNNO logo, centered desktop navigation, language and theme controls, Login and Sign Up links, and a mobile menu trigger. It appears at `xl` widths and above and collapses to the mobile menu below `xl`.
 - `web/src/components/layout/mobile-nav.tsx` renders the mobile navigation in a shadcn/ui `Sheet` menu, including icon-labeled navigation links, a preferences card with language and theme controls, and Login and Sign Up links.
 - The header uses indigo primary and ring tokens in both Light and Dark modes, rounded pill navigation and controls, and switches its font to Noto Serif Bengali when বাংলা is active.
 - Navigation links cover Home, Question Bank, Examinations, Study Materials, and Practice. Only Home is implemented; the section destinations are planned. Login and Register routes are implemented with Better Auth.

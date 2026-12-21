@@ -55,7 +55,7 @@ export function BrandLogo({
   return (
     <Link
       href="/"
-      aria-label="NEERAV"
+      aria-label="SHUNNO"
       onClick={onClick}
       className={cn(
         "group/brand flex shrink-0 items-center gap-2.5 rounded-xl font-sans outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -74,7 +74,7 @@ export function BrandLogo({
           wordmarkClassName,
         )}
       >
-        NEERAV
+        SHUNNO
       </span>
     </Link>
   );

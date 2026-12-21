@@ -13,7 +13,7 @@ const siteUrl = getSiteUrl();
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: "NEERAV",
+  name: "SHUNNO",
   url: siteUrl,
   description:
     "Access quality study materials, practice questions, online examinations, and essential learning resources—all in one place.",

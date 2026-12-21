@@ -1,4 +1,4 @@
-# NEERAV — API Documentation
+# SHUNNO — API Documentation
 
 **Status:** Only the root endpoint is implemented. Authentication, MongoDB, and other endpoints are not implemented.
 
@@ -16,6 +16,6 @@ Returns the API status message. The endpoint requires no authentication and no r
 
 ```json
 {
-  "message": "NEERAV API is running"
+  "message": "SHUNNO API is running"
 }
 ```

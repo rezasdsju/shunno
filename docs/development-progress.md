@@ -1,4 +1,4 @@
-# NEERAV — Development Progress
+# SHUNNO — Development Progress
 
 ## Completed
 
@@ -10,7 +10,7 @@
 - Frontend foundation set up with Next.js App Router, TypeScript, Tailwind CSS, and shadcn/ui in `web/`.
 - Home hero page served on port `3000`.
 - Lint, type-check, and build scripts added for the web package.
-- Responsive site header implemented with the NEERAV logo, desktop and mobile navigation, language (বাংলা / English) and theme (Light / Dark) toggles, and Login and Sign Up links. Header labels switch language, and theme/language preferences persist in browser storage.
+- Responsive site header implemented with the SHUNNO logo, desktop and mobile navigation, language (বাংলা / English) and theme (Light / Dark) toggles, and Login and Sign Up links. Header labels switch language, and theme/language preferences persist in browser storage.
 - shadcn/ui `Button` and `Sheet` components added; theme support wired through `next-themes`.
 - Frontend source organized into layout, provider, shared, UI, config, and library modules.
 - Site header redesigned with indigo brand tokens, a sticky glass surface, pill navigation and controls, active states, and consistent Light/Dark styling. Mobile menu includes icon-labeled links and a preferences card.

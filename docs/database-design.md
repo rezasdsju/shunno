@@ -1,4 +1,4 @@
-# NEERAV — Database Design
+# SHUNNO — Database Design
 
 ## Current: Better Auth
 

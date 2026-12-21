@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata = {
-  title: "Sign in | NEERAV",
+  title: "Sign in | SHUNNO",
 };
 
 export const instant = false;

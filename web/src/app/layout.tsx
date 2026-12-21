@@ -22,7 +22,7 @@ const notoSerifBengali = Noto_Serif_Bengali({
   preload: false,
 });
 
-const SITE_TITLE = "NEERAV — Learn Smarter. Prepare Better. Achieve More.";
+const SITE_TITLE = "SHUNNO — Learn Smarter. Prepare Better. Achieve More.";
 const SITE_DESCRIPTION =
   "Access quality study materials, practice questions, online examinations, and essential learning resources—all in one place.";
 
@@ -30,12 +30,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
     default: SITE_TITLE,
-    template: "%s | NEERAV",
+    template: "%s | SHUNNO",
   },
   description: SITE_DESCRIPTION,
-  applicationName: "NEERAV",
+  applicationName: "SHUNNO",
   keywords: [
-    "NEERAV",
+    "SHUNNO",
     "question bank",
     "online examinations",
     "study materials",
@@ -43,13 +43,13 @@ export const metadata: Metadata = {
     "education",
     "assessment",
   ],
-  authors: [{ name: "NEERAV" }],
-  creator: "NEERAV",
-  publisher: "NEERAV",
+  authors: [{ name: "SHUNNO" }],
+  creator: "SHUNNO",
+  publisher: "SHUNNO",
   category: "education",
   openGraph: {
     type: "website",
-    siteName: "NEERAV",
+    siteName: "SHUNNO",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     locale: "en_US",

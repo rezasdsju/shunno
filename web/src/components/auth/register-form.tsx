@@ -103,7 +103,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
       }
 
       toast.success("Account created successfully", {
-        description: "You can now sign in to NEERAV.",
+        description: "You can now sign in to SHUNNO.",
       });
 
       router.replace("/");

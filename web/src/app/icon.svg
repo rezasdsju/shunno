@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="neerav-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+    <linearGradient id="shunno-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
       <stop stop-color="#6366f1"/>
       <stop offset="0.55" stop-color="#4f46e5"/>
       <stop offset="1" stop-color="#7c3aed"/>
     </linearGradient>
-    <radialGradient id="neerav-shine" cx="0.28" cy="0.16" r="0.7">
+    <radialGradient id="shunno-shine" cx="0.28" cy="0.16" r="0.7">
       <stop stop-color="#ffffff" stop-opacity="0.45"/>
       <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="64" height="64" rx="17" fill="url(#neerav-bg)"/>
-  <rect width="64" height="64" rx="17" fill="url(#neerav-shine)"/>
+  <rect width="64" height="64" rx="17" fill="url(#shunno-bg)"/>
+  <rect width="64" height="64" rx="17" fill="url(#shunno-shine)"/>
   <path d="M14 19.5c7.1-1.8 14.2-.8 21 3.2 6.8-4 13.9-5 21-3.2v28.2c-7.1-1.8-14.2-.8-21 3.2-6.8-4-13.9-5-21-3.2V19.5Z" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
   <path d="M35 22.7v28.2" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
   <circle cx="48" cy="15" r="3.6" fill="#fcd34d"/>

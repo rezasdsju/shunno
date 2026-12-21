@@ -86,7 +86,7 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
       }
 
       toast.success("Signed in successfully", {
-        description: "Welcome back to NEERAV.",
+        description: "Welcome back to SHUNNO.",
       });
 
       router.replace("/");

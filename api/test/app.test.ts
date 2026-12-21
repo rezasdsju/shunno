@@ -28,6 +28,6 @@ describe('GET /', () => {
 
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type') ?? '', /^application\/json/);
-    assert.deepEqual(await response.json(), { message: 'NEERAV API is running' });
+    assert.deepEqual(await response.json(), { message: 'SHUNNO API is running' });
   });
 });
