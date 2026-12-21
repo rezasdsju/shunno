@@ -1,6 +1,6 @@
 # NEERAV — Requirements
 
-**Status:** Initial requirements baseline. No application features are implemented yet.
+**Status:** Initial requirements baseline. The API foundation is implemented; product features are not implemented yet.
 
 ## 1. Project Overview
 
@@ -11,7 +11,7 @@ NEERAV is an educational web application planned to provide four product areas:
 - Practice Tests
 - PDF Library and Study Materials
 
-**Planned technology stack:** Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Express.js, MongoDB, and pnpm Workspaces as a planned monorepo. The stack is planned only and is not implemented.
+**Approved technology stack:** Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Express.js, MongoDB, Google Authentication, and pnpm workspaces. The stack is approved. Only the Express.js and TypeScript API foundation is currently set up; the remaining stack is not initialized.
 
 ## 2. Project Goals
 
