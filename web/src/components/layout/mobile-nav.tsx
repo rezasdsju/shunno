@@ -11,11 +11,17 @@ import {
   HouseIcon,
   LanguagesIcon,
   LibraryBigIcon,
+  LogOutIcon,
   PencilLineIcon,
   SunMoonIcon,
   XIcon,
 } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-logo";
+import { UserAvatar } from "@/components/shared/user-avatar";
+import {
+  getUserRole,
+  type UserMenuUser,
+} from "@/components/layout/user-menu";
 import { LanguageToggle } from "@/components/shared/language-toggle";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -46,9 +52,15 @@ const NAV_ICONS = {
 
 type MobileNavProps = {
   onNavigate: () => void;
+  user: UserMenuUser | null;
+  onSignOut: () => void | Promise<void>;
 };
 
-export function MobileNav({ onNavigate }: MobileNavProps) {
+export function MobileNav({
+  onNavigate,
+  user,
+  onSignOut,
+}: MobileNavProps) {
   const pathname = usePathname();
   const t = useTranslations("Navigation");
   const language = useLocale();
@@ -185,34 +197,69 @@ export function MobileNav({ onNavigate }: MobileNavProps) {
       </div>
 
       <SheetFooter className="gap-2.5 border-t border-border/60 bg-background/40 p-4">
-        <Link
-          href={AUTH_ROUTES.login}
-          onClick={onNavigate}
-          className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-border/70 bg-background/60 text-sm font-medium text-foreground shadow-sm outline-none transition-all duration-200 hover:border-primary/25 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-background/40 dark:hover:bg-muted/50"
-        >
-          {t("auth.login")}
-        </Link>
-        <Link
-          href={AUTH_ROUTES.signUp}
-          onClick={onNavigate}
-          className={cn(
-            buttonVariants({
-              size: "lg",
-              className:
-                "group/cta relative h-11 w-full gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-primary via-primary to-violet-600 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 dark:to-violet-300",
-            }),
-          )}
-        >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover/cta:translate-x-full"
-          />
-          <span className="relative">{t("auth.signUp")}</span>
-          <ArrowRightIcon
-            aria-hidden="true"
-            className="relative size-4 transition-transform duration-200 group-hover/cta:translate-x-0.5"
-          />
-        </Link>
+        {user ? (
+          <div className="grid gap-2.5">
+            <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-background/50 p-3">
+              <UserAvatar
+                name={user.name}
+                email={user.email}
+                image={user.image}
+                size="lg"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">
+                  {user.name ?? "User"}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {user.email ?? "No email available"}
+                </p>
+                <p className="mt-1 text-[10px] font-semibold tracking-wide text-primary uppercase">
+                  {getUserRole(user.role)}
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 w-full"
+              onClick={() => void onSignOut()}
+            >
+              <LogOutIcon className="size-4" />
+              Sign out
+            </Button>
+          </div>
+        ) : (
+          <>
+            <Link
+              href={AUTH_ROUTES.login}
+              onClick={onNavigate}
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-border/70 bg-background/60 text-sm font-medium text-foreground shadow-sm outline-none transition-all duration-200 hover:border-primary/25 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-background/40 dark:hover:bg-muted/50"
+            >
+              {t("auth.login")}
+            </Link>
+            <Link
+              href={AUTH_ROUTES.signUp}
+              onClick={onNavigate}
+              className={cn(
+                buttonVariants({
+                  size: "lg",
+                  className:
+                    "group/cta relative h-11 w-full gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-primary via-primary to-violet-600 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 dark:to-violet-300",
+                }),
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover/cta:translate-x-full"
+              />
+              <span className="relative">{t("auth.signUp")}</span>
+              <ArrowRightIcon
+                aria-hidden="true"
+                className="relative size-4 transition-transform duration-200 group-hover/cta:translate-x-0.5"
+              />
+            </Link>
+          </>
+        )}
       </SheetFooter>
     </SheetContent>
   );
