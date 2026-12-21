@@ -67,7 +67,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home page currently renders a placeholder heading under a responsive NEERAV header with navigation links, language (বাংলা / English) and theme (Light / Dark) controls, and Login / Sign Up links. The navigation links target planned section and authentication routes that are not implemented yet, and the frontend does not call the API.
+Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home page currently renders a placeholder heading under a responsive NEERAV header with navigation links, language (বাংলা / English) and theme (Light / Dark) controls, and Login / Sign Up links. The interface uses Geist for UI and Latin text and Noto Serif Bengali for Bangla text. The navigation links target planned section and authentication routes that are not implemented yet, and the frontend does not call the API.
 
 Web scripts:
 

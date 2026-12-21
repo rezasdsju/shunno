@@ -23,11 +23,12 @@
 
 ## Implemented Web Frontend
 
-- `web/src/app/layout.tsx` defines the root layout, metadata, font, theme provider, and site header.
+- `web/src/app/layout.tsx` defines the root layout, metadata, fonts, theme provider, and site header. `next/font/google` loads Geist for UI and Latin text and Noto Serif Bengali for Bangla text (`--font-bengali`).
 - `web/src/app/page.tsx` renders a minimal placeholder home page with a NEERAV heading; product features are not implemented yet.
 - `web/src/app/globals.css`, `web/components.json`, and `web/src/lib/utils.ts` configure Tailwind CSS and shadcn/ui.
-- `web/src/components/layout/site-header.tsx` renders a sticky, responsive header with the NEERAV logo, desktop navigation, language and theme controls, Login and Sign Up links, and a mobile menu trigger.
-- `web/src/components/layout/mobile-nav.tsx` renders the mobile navigation in a shadcn/ui `Sheet` menu, including navigation links, language and theme controls, and Login and Sign Up links.
+- `web/src/components/layout/site-header.tsx` renders a sticky, responsive header with the NEERAV logo, centered desktop navigation, language and theme controls, Login and Sign Up links, and a mobile menu trigger. It appears at `xl` widths and above and collapses to the mobile menu below `xl`.
+- `web/src/components/layout/mobile-nav.tsx` renders the mobile navigation in a shadcn/ui `Sheet` menu, including icon-labeled navigation links, a preferences card with language and theme controls, and Login and Sign Up links.
+- The header uses indigo primary and ring tokens in both Light and Dark modes, rounded pill navigation and controls, and switches its font to Noto Serif Bengali when বাংলা is active.
 - Navigation links cover Home, Question Bank, Examinations, Study Materials, and Practice. Only the Home route exists; the other destinations and the Login and Sign Up routes are not implemented yet.
 - Login and Sign Up are rendered as unauthenticated navigation links only; authentication is not implemented.
 - Theme support uses `next-themes` with class-based Light/Dark themes, system preference as the default, and client-side persistence.
