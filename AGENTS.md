@@ -11,3 +11,4 @@
 ## Documentation Guidelines
 
 - Maintain all relevant project documentation continuously throughout development. After every task, review the actual changes and update only the relevant documentation incrementally, keeping it accurate and synchronized with the codebase. Document new decisions, requirements, architecture, APIs, database changes, configurations, and project progress when applicable. Never document planned or incomplete features as implemented, duplicate existing information, or make unnecessary documentation changes. Follow this rule automatically for every task without requiring repeated reminders.
+- Automatically maintain and update the root `AGENTS.md` and all relevant project documentation whenever development practices, project rules, decisions, or implementation details change, without requiring any reminders.
