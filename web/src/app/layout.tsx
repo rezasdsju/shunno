@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Noto_Serif_Bengali } from "next/font/google";
-import { SiteHeader } from "@/components/layout/site-header";
 import { IntlProvider } from "@/components/providers/intl-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SkipLink } from "@/components/shared/skip-link";
@@ -95,7 +94,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <IntlProvider>
             <SkipLink />
-            <SiteHeader />
             {children}
           </IntlProvider>
           <Toaster />
