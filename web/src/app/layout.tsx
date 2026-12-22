@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Noto_Serif_Bengali } from "next/font/google";
 import { IntlProvider } from "@/components/providers/intl-provider";
+import { BengaliFont } from "@/components/providers/bengali-font";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SkipLink } from "@/components/shared/skip-link";
 import { Toaster } from "@/components/providers/toaster";
@@ -16,7 +17,7 @@ const geist = Geist({
 
 const notoSerifBengali = Noto_Serif_Bengali({
   subsets: ["bengali"],
-  variable: "--font-bengali",
+  variable: "--font-noto-bengali",
   display: "swap",
   preload: false,
 });
@@ -92,8 +93,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body>
         <ThemeProvider>
-          <IntlProvider>
-            <SkipLink />
+<IntlProvider>
+          <BengaliFont />
+          <SkipLink />
             {children}
           </IntlProvider>
           <Toaster />
