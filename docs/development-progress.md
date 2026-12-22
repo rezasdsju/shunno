@@ -22,6 +22,9 @@
 - Sonner toasts added for successful sign-up/sign-in and auth/Google failures, rendered through a theme-aware root layout provider.
 - Authentication navigation updated to use `/register`; input, label, and card UI primitives added.
 - Authenticated user menu added with avatar/initials fallback, a popover for account details and sign out, and mobile placement beside the hamburger; the mobile sheet footer also shows account details and sign out.
+- Frontend admin console implemented at `/admin` and linked from the public header as Dashboard. It covers an overview, academic hierarchy, question bank (create/edit/preview/search/filter/import), exams (create/edit/publish/duplicate/archive), students (profiles/history/status), study materials, results and monitoring (attempts/integrity/answer review), moderation, announcements, analytics, team/admins, audit logs, roles/permissions, and settings.
+- Admin architecture added: shared responsive shell with mobile navigation, global Cmd/Ctrl+K search, notifications, theme/language controls, reusable data tables/charts/forms/drawers, a typed admin domain model, seed data, a context store with CRUD/moderation/academic actions and localStorage persistence, pagination, formatting/time helpers, and English/Bengali messages.
+- Admin console includes loading, empty, not-found, and confirmation states; it is a frontend-only preview with demo data and browser-local persistence (reset available in settings).
 
 ## In Progress
 
@@ -30,7 +33,7 @@
 ## Not Started
 
 - pnpm workspace setup.
-- Section pages for Question Bank, Examinations, Study Materials, and Practice, plus frontend-to-API integration.
+- Public-facing section pages for Question Bank, Examinations, Study Materials, and Practice, plus frontend-to-API integration and MongoDB collections for product domains.
 - Password reset, email verification, profile/account management, and API-side authentication.
-- Full site internationalization and remaining frontend features.
-- MongoDB collections and features for Question Bank, Online Examinations, Practice Tests, and PDF Library.
+- Full public-site internationalization (the admin console is localized in English/Bengali).
+- Real backend authentication/authorization for admin routes; the current console is a frontend preview using seed data and browser localStorage.

@@ -2,7 +2,7 @@
 
 SHUNNO is an educational web application planned to bring question banking, online examinations, practice tests, and study materials together in one platform.
 
-> **Project status:** Initial implementation stage. The API and web frontend foundations are set up, including a responsive site header and authentication; section pages and product features are not implemented yet.
+> **Project status:** API and web frontend foundations are set up, including Better Auth (email/password and Google), the home hero, a responsive site header, and a frontend-only admin console preview backed by seed data and browser storage. Student-facing section pages, API integration, and account-management features remain pending.
 
 ## Live
 
@@ -72,7 +72,11 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home page includes a responsive hero under a SHUNNO header with navigation links, language (বাংলা / English) and theme (Light / Dark) controls, and Login / Register links. The interface uses Geist for UI and Latin text and Noto Serif Bengali for Bangla text. Auth routes are implemented at `/login` and `/register` using Better Auth; the other section links and the separate Express API are not implemented yet.
+Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home page includes a responsive hero under a SHUNNO header with navigation links, language (বাংলা / English) and theme (Light / Dark) controls, and Login / Register links. The public header also links to the **Dashboard** at `/admin`. The interface uses Geist for UI and Latin text and Noto Serif Bengali for Bangla text. Auth routes are implemented at `/login` and `/register` using Better Auth.
+
+An admin console is available at `/admin`. It includes an overview, academic hierarchy, question bank, exam management, student profiles, study materials, results and monitoring, moderation, announcements, analytics, team administration, audit logs, and settings. It uses responsive navigation, global search, data tables with filters/pagination, charts, drawers/dialogs, and English/Bengali plus Light/Dark support through the existing project providers.
+
+The admin console is a frontend preview: it loads seed data and applies changes in browser localStorage. There is no backend, API integration, or persistence outside the browser. Settings includes a reset-demo-data action. Student-facing pages such as `/question-bank`, `/examinations`, `/study-materials`, and `/practice` are still placeholders.
 
 Create `web/.env` from `web/.env.example` and set:
 
