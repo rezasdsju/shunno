@@ -5,7 +5,8 @@
       "questionBank": "প্রশ্নব্যাংক",
       "examinations": "পরীক্ষা",
       "studyMaterials": "পড়াশোনার উপকরণ",
-      "practice": "অনুশীলন"
+      "practice": "অনুশীলন",
+      "dashboard": "ড্যাশবোর্ড"
     },
     "auth": {
       "login": "লগইন",

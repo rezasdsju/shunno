@@ -10,6 +10,7 @@ import {
   ClipboardCheckIcon,
   HouseIcon,
   LanguagesIcon,
+  LayoutDashboardIcon,
   LibraryBigIcon,
   LogOutIcon,
   PencilLineIcon,
@@ -48,6 +49,7 @@ const NAV_ICONS = {
   examinations: ClipboardCheckIcon,
   studyMaterials: BookOpenIcon,
   practice: PencilLineIcon,
+  dashboard: LayoutDashboardIcon,
 } as const;
 
 type MobileNavProps = {

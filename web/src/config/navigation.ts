@@ -4,6 +4,7 @@ export const NAV_ITEMS = [
   { href: "/examinations", key: "examinations" },
   { href: "/study-materials", key: "studyMaterials" },
   { href: "/practice", key: "practice" },
+  { href: "/admin", key: "dashboard" },
 ] as const;
 
 export const AUTH_ROUTES = {

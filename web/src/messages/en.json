@@ -5,7 +5,8 @@
       "questionBank": "Question Bank",
       "examinations": "Examinations",
       "studyMaterials": "Study Materials",
-      "practice": "Practice"
+      "practice": "Practice",
+      "dashboard": "Dashboard"
     },
     "auth": {
       "login": "Login",
