@@ -6,7 +6,8 @@
       "examinations": "Examinations",
       "studyMaterials": "Study Materials",
       "practice": "Practice",
-      "dashboard": "Dashboard"
+      "dashboard": "Dashboard",
+      "adminDashboard": "Admin Console"
     },
     "auth": {
       "login": "Login",

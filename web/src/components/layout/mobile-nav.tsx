@@ -14,6 +14,7 @@ import {
   LibraryBigIcon,
   LogOutIcon,
   PencilLineIcon,
+  ShieldCheckIcon,
   SunMoonIcon,
   XIcon,
 } from "lucide-react";
@@ -36,8 +37,8 @@ import {
 } from "@/components/ui/sheet";
 import {
   AUTH_ROUTES,
+  getNavigationItems,
   isActiveRoute,
-  NAV_ITEMS,
   type NavigationItemKey,
 } from "@/config/navigation";
 import { setStoredLanguage } from "@/lib/language";
@@ -50,6 +51,7 @@ const NAV_ICONS = {
   studyMaterials: BookOpenIcon,
   practice: PencilLineIcon,
   dashboard: LayoutDashboardIcon,
+  adminDashboard: ShieldCheckIcon,
 } as const;
 
 type MobileNavProps = {
@@ -66,6 +68,7 @@ export function MobileNav({
   const pathname = usePathname();
   const t = useTranslations("Navigation");
   const language = useLocale();
+  const navigationItems = getNavigationItems(user);
 
   const getItemLabel = (key: NavigationItemKey) => t(`items.${key}`);
 
@@ -122,7 +125,7 @@ export function MobileNav({
         className="flex-1 overflow-y-auto px-4 py-5"
       >
         <ul className="flex flex-col gap-1.5">
-          {NAV_ITEMS.map((item, index) => {
+          {navigationItems.map((item, index) => {
             const isActive = isActiveRoute(item.href, pathname);
             const Icon = NAV_ICONS[item.key];
 

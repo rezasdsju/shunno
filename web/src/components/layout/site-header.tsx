@@ -15,8 +15,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
 import {
   AUTH_ROUTES,
+  getNavigationItems,
   isActiveRoute,
-  NAV_ITEMS,
   type NavigationItemKey,
 } from "@/config/navigation";
 import { setStoredLanguage } from "@/lib/language";
@@ -32,6 +32,7 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user ?? null;
+  const navigationItems = getNavigationItems(user);
   const dockRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const navListRef = useRef<HTMLUListElement>(null);
@@ -161,7 +162,7 @@ export function SiteHeader() {
             )}
           >
             <ul ref={navListRef} className="flex shrink-0 items-center gap-0.5">
-              {NAV_ITEMS.map((item) => {
+              {navigationItems.map((item) => {
                 const isActive = isActiveRoute(item.href, pathname);
                 const label = getItemLabel(item.key);
 
