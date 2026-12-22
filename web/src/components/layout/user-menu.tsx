@@ -26,6 +26,11 @@ type UserMenuProps = {
   user: UserMenuUser | null;
   variant?: "desktop" | "mobile";
   onSignOut: () => void | Promise<void>;
+  labels?: {
+    signOut?: string;
+    role?: string;
+    openMenu?: string;
+  };
 };
 
 export function getUserRole(role?: string | null) {
@@ -38,6 +43,7 @@ export function UserMenu({
   user,
   variant = "desktop",
   onSignOut,
+  labels,
 }: UserMenuProps) {
   const [open, setOpen] = useState(false);
 
@@ -56,7 +62,10 @@ export function UserMenu({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={<button
             type="button"
-            aria-label={`Open account menu for ${user.name ?? "account"}`}
+            aria-label={
+              labels?.openMenu ??
+              `Open account menu for ${user.name ?? "account"}`
+            }
             className={cn(
               "group/user relative inline-flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 outline-none transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               isMobile
@@ -97,7 +106,7 @@ export function UserMenu({
                     {user.email ?? "No email available"}
                   </PopoverDescription>
                   <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
-                    {getUserRole(user.role)}
+                    {labels?.role ?? getUserRole(user.role)}
                   </span>
                 </div>
               </div>
@@ -109,7 +118,7 @@ export function UserMenu({
                 onClick={handleSignOut}
               >
                 <LogOutIcon className="size-4" />
-                Sign out
+                {labels?.signOut ?? "Sign out"}
               </Button>
             </PopoverPopup>
           </PopoverPositioner>
