@@ -1,6 +1,6 @@
 # SHUNNO — Requirements
 
-**Status:** Initial requirements baseline. The API and web frontend foundations are implemented; product features are not implemented yet.
+**Status:** Initial requirements baseline. The API and web frontend foundations are implemented, including authentication, the home hero, a frontend-only admin console preview, and a role-aware student dashboard with mock data. Public section pages, API integration, and full product features are not implemented yet.
 
 ## 1. Project Overview
 
@@ -43,6 +43,7 @@ No additional user types have been confirmed.
 - **PDF Library and Study Materials:** confirmed product area. MVP behavior, access, and management rules are pending.
 - **Student accounts and profiles:** public registration, Google authentication, and students can edit their name and profile picture.
 - **Roles:** Student and Administrator are the confirmed roles.
+- **Current frontend previews (not backend-backed):** an admin console at `/admin` and a role-aware student dashboard at `/dashboard/student` are implemented with seed/mock data and browser localStorage. They demonstrate the requested workflows, but public section pages and API integration remain pending.
 
 ## 6. Confirmed Product Decisions
 

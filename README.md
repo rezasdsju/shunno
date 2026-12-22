@@ -2,7 +2,7 @@
 
 SHUNNO is an educational web application planned to bring question banking, online examinations, practice tests, and study materials together in one platform.
 
-> **Project status:** API and web frontend foundations are set up, including Better Auth (email/password and Google), the home hero, a responsive site header, and a frontend-only admin console preview backed by seed data and browser storage. Student-facing section pages, API integration, and account-management features remain pending.
+> **Project status:** API and web frontend foundations are set up, including Better Auth (email/password and Google), the home hero, a responsive site header, a frontend-only admin console preview, and a role-aware student dashboard with mock data. Student-facing section pages, API integration, and account-management features remain pending.
 
 ## Live
 
@@ -77,6 +77,8 @@ Open [http://localhost:3000/](http://localhost:3000/) in a browser. The home pag
 An admin console is available at `/admin`. It includes an overview, academic hierarchy, question bank, exam management, student profiles, study materials, results and monitoring, moderation, announcements, analytics, team administration, audit logs, and settings. It uses responsive navigation, global search, data tables with filters/pagination, charts, drawers/dialogs, and English/Bengali plus Light/Dark support through the existing project providers.
 
 The admin console is a frontend preview: it loads seed data and applies changes in browser localStorage. There is no backend, API integration, or persistence outside the browser. Settings includes a reset-demo-data action. Student-facing pages such as `/question-bank`, `/examinations`, `/study-materials`, and `/practice` are still placeholders.
+
+A role-aware Student Dashboard is available at `/dashboard/student` for signed-in students. Admins see the Admin Console in the navbar, while students see the Student Dashboard; signed-out visitors see no dashboard link. The dashboard includes an overview, my learning, question bank, practice tests, examinations, results, study materials, performance analytics, saved items, notifications, and profile/settings. It uses realistic mock data and persists local changes (bookmarks, practice attempts, registrations, notifications, and profile settings) in browser localStorage.
 
 Create `web/.env` from `web/.env.example` and set:
 
