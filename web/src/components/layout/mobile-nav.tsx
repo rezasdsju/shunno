@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowRightIcon,
+  BookOpenIcon,
   ChevronRightIcon,
   ClipboardCheckIcon,
   HouseIcon,
@@ -46,6 +47,7 @@ const NAV_ICONS = {
   home: HouseIcon,
   questionBank: LibraryBigIcon,
   examinations: ClipboardCheckIcon,
+  practice: BookOpenIcon,
   dashboard: LayoutDashboardIcon,
   adminDashboard: ShieldCheckIcon,
 } as const;
