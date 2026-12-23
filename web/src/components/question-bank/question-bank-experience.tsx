@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -15,11 +15,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { fetchPublicQuestions } from "@/lib/api/client";
+import {
+  fetchPublicChapters,
+  fetchPublicQuestions,
+  fetchPublicSubjects,
+} from "@/lib/api/client";
 import type {
   Difficulty,
   PaginatedResponse,
+  PublicChapter,
   PublicQuestion,
+  PublicSubject,
   QuestionType,
 } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
@@ -43,6 +49,8 @@ type AppliedQuery = {
   q: string;
   difficulty?: Difficulty;
   type?: QuestionType;
+  subjectId?: string;
+  chapterId?: string;
 };
 
 type LoadedState =
@@ -70,6 +78,12 @@ function isQuestionType(value: string | null): value is QuestionType {
   return value !== null && QUESTION_TYPES.includes(value as QuestionType);
 }
 
+const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
+
+function parseObjectId(value: string | null): string | undefined {
+  return value && OBJECT_ID_PATTERN.test(value) ? value : undefined;
+}
+
 function readAppliedQuery(searchParams: URLSearchParams): AppliedQuery {
   const difficulty = searchParams.get("difficulty");
   const type = searchParams.get("type");
@@ -79,6 +93,8 @@ function readAppliedQuery(searchParams: URLSearchParams): AppliedQuery {
     q: searchParams.get("q")?.trim() ?? "",
     difficulty: isDifficulty(difficulty) ? difficulty : undefined,
     type: isQuestionType(type) ? type : undefined,
+    subjectId: parseObjectId(searchParams.get("subjectId")),
+    chapterId: parseObjectId(searchParams.get("chapterId")),
   };
 }
 
@@ -136,10 +152,18 @@ function QuestionBankFilters({
   initialQuery,
   initialDifficulty,
   initialType,
+  initialSubjectId,
+  initialChapterId,
+  subjects,
+  chapters,
 }: {
   initialQuery: string;
   initialDifficulty?: Difficulty;
   initialType?: QuestionType;
+  initialSubjectId?: string;
+  initialChapterId?: string;
+  subjects: PublicSubject[];
+  chapters: PublicChapter[];
 }) {
   const t = useTranslations("QuestionBank");
   const pathname = usePathname();
@@ -151,9 +175,28 @@ function QuestionBankFilters({
   const [draftType, setDraftType] = useState<QuestionType | "">(
     initialType ?? "",
   );
-  const hasActiveFilters = Boolean(
-    initialQuery || initialDifficulty || initialType,
+  const [draftSubjectId, setDraftSubjectId] = useState(
+    initialSubjectId ?? "",
   );
+  const [draftChapterId, setDraftChapterId] = useState(
+    initialChapterId ?? "",
+  );
+  const hasActiveFilters = Boolean(
+    initialQuery ||
+      initialDifficulty ||
+      initialType ||
+      initialSubjectId ||
+      initialChapterId,
+  );
+
+  const filteredChapters = useMemo(() => {
+    if (!draftSubjectId) {
+      return chapters;
+    }
+    return chapters.filter(
+      (chapter) => chapter.subjectId === draftSubjectId,
+    );
+  }, [chapters, draftSubjectId]);
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -163,6 +206,12 @@ function QuestionBankFilters({
 
     if (trimmedQuery) {
       nextParams.set("q", trimmedQuery);
+    }
+    if (draftSubjectId) {
+      nextParams.set("subjectId", draftSubjectId);
+    }
+    if (draftChapterId) {
+      nextParams.set("chapterId", draftChapterId);
     }
     if (draftDifficulty) {
       nextParams.set("difficulty", draftDifficulty);
@@ -188,8 +237,8 @@ function QuestionBankFilters({
       onSubmit={applyFilters}
       className="mt-8 rounded-2xl border border-border/70 bg-card/70 p-4 shadow-sm backdrop-blur-sm sm:p-5"
     >
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
-        <div className="space-y-1.5">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:items-end">
+        <div className="space-y-1.5 md:col-span-2 xl:col-span-1">
           <Label htmlFor="question-search">{t("filters.search")}</Label>
           <div className="relative">
             <SearchIcon
@@ -207,6 +256,46 @@ function QuestionBankFilters({
               className="pl-9"
             />
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="question-subject">{t("filters.subject")}</Label>
+          <select
+            id="question-subject"
+            name="subjectId"
+            value={draftSubjectId}
+            onChange={(event) => {
+              setDraftSubjectId(event.target.value);
+              setDraftChapterId("");
+            }}
+            className={SELECT_CLASSNAMES}
+          >
+            <option value="">{t("filters.allSubjects")}</option>
+            {subjects.map((subject) => (
+              <option key={subject.id} value={subject.id}>
+                {subject.name} · {subject.className}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="question-chapter">{t("filters.chapter")}</Label>
+          <select
+            id="question-chapter"
+            name="chapterId"
+            value={draftChapterId}
+            onChange={(event) => setDraftChapterId(event.target.value)}
+            className={SELECT_CLASSNAMES}
+          >
+            <option value="">{t("filters.allChapters")}</option>
+            {filteredChapters.map((chapter) => (
+              <option key={chapter.id} value={chapter.id}>
+                {chapter.name}
+                {draftSubjectId ? "" : ` · ${chapter.subjectName}`}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="space-y-1.5">
@@ -249,7 +338,7 @@ function QuestionBankFilters({
           </select>
         </div>
 
-        <div className="flex flex-wrap gap-2 md:justify-end">
+        <div className="flex flex-wrap gap-2 md:justify-end xl:items-end">
           <Button type="submit" className="h-9 px-4">
             <SearchIcon aria-hidden="true" className="size-4" />
             {t("filters.apply")}
@@ -310,9 +399,34 @@ export function QuestionBankExperience() {
   const searchParams = useSearchParams();
   const searchParamsString = searchParams.toString();
   const appliedQuery = readAppliedQuery(new URLSearchParams(searchParamsString));
-  const { page, q, difficulty, type } = appliedQuery;
-  const filterKey = `${q}|${difficulty ?? ""}|${type ?? ""}`;
+  const { page, q, difficulty, type, subjectId, chapterId } = appliedQuery;
+  const filterKey = `${q}|${difficulty ?? ""}|${type ?? ""}|${subjectId ?? ""}|${chapterId ?? ""}`;
   const requestKey = `${filterKey}|${page}`;
+
+  const [subjects, setSubjects] = useState<PublicSubject[]>([]);
+  const [chapters, setChapters] = useState<PublicChapter[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    Promise.all([
+      fetchPublicSubjects({ limit: 100 }, { signal: controller.signal }),
+      fetchPublicChapters({ limit: 100 }, { signal: controller.signal }),
+    ])
+      .then(([subjectResult, chapterResult]) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        setSubjects(subjectResult.data);
+        setChapters(chapterResult.data);
+      })
+      .catch(() => {
+        // Academic filters remain usable with the search/filter inputs if
+        // the lookup fails; question results show their own error state.
+      });
+
+    return () => controller.abort();
+  }, []);
 
   const [loaded, setLoaded] = useState<LoadedState | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -330,6 +444,8 @@ export function QuestionBankExperience() {
         q: q || undefined,
         difficulty,
         type,
+        subjectId,
+        chapterId,
       },
       { signal: controller.signal },
     )
@@ -349,9 +465,19 @@ export function QuestionBankExperience() {
       });
 
     return () => controller.abort();
-  }, [page, q, difficulty, type, effectiveRequestKey]);
+  }, [
+    page,
+    q,
+    difficulty,
+    type,
+    subjectId,
+    chapterId,
+    effectiveRequestKey,
+  ]);
 
-  const hasActiveFilters = Boolean(q || difficulty || type);
+  const hasActiveFilters = Boolean(
+    q || difficulty || type || subjectId || chapterId,
+  );
 
   function clearFilters() {
     router.push(pathname, { scroll: false });
@@ -400,6 +526,10 @@ export function QuestionBankExperience() {
         initialQuery={q}
         initialDifficulty={difficulty}
         initialType={type}
+        initialSubjectId={subjectId}
+        initialChapterId={chapterId}
+        subjects={subjects}
+        chapters={chapters}
       />
 
       <section
