@@ -18,6 +18,7 @@ import {
   studentDashboardRouter,
 } from './modules/dashboard/dashboard.routes.js';
 import { examsRouter } from './modules/examinations/exam.routes.js';
+import { studentExamsRouter } from './modules/examinations/student-exam.routes.js';
 import { practiceRouter } from './modules/practice/practice.routes.js';
 import {
   adminProfileRouter,
@@ -152,6 +153,7 @@ export function createApp(): Express {
   app.use('/api/v1/admin/academics', adminAcademicsRouter);
   app.use('/api/v1/admin/profile', adminProfileRouter);
   app.use('/api/v1/student/dashboard', studentDashboardRouter);
+  app.use('/api/v1/student/exams', studentExamsRouter);
   app.use('/api/v1/student/profile', studentProfileRouter);
   app.use('/api/v1/student/stats', studentStatsRouter);
 
