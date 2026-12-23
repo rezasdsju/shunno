@@ -134,13 +134,18 @@ export async function getStudentExamStats(
     });
 
   const sessions = await getSessions();
-  const allSubmitted = (await sessions
+  const allSubmitted = ((await sessions
     .find({
       status: 'submitted',
       ownerId: { $exists: true, $nin: [null, ''] },
       result: { $exists: true },
     })
-    .toArray()) as OwnedSession[];
+    .toArray()) as OwnedSession[]).filter(
+    (session) =>
+      typeof session.ownerId === 'string' &&
+      session.ownerId.trim().length > 0 &&
+      Boolean(session.result),
+  );
 
   const ownSessions = allSubmitted
     .filter((session) => session.ownerId === userId && session.result)
