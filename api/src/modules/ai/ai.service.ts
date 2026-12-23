@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getConfig } from '../../config/env.js';
 import { AppError, validationError } from '../../shared/errors.js';
 import { parseWithSchema } from '../../shared/validation.js';
 
@@ -50,12 +51,12 @@ const SHUNNO_AI_SYSTEM_PROMPT = [
 ].join(' ');
 
 function getDefaultConfig(): AiConfig {
-  // Imported lazily so unit tests can inject configuration without env setup.
+  // Unit tests can inject configuration directly; production reads validated env.
+  const config = getConfig();
   return {
-    apiKey: process.env.GEMINI_API_KEY?.trim() || undefined,
-    model: process.env.GEMINI_AI_MODEL?.trim() || 'gemini-3.5-flash-lite',
-    fallbackModel:
-      process.env.GEMINI_AI_FALLBACK_MODEL?.trim() || 'gemini-3.6-flash',
+    apiKey: config.geminiApiKey,
+    model: config.geminiAiModel,
+    fallbackModel: config.geminiAiFallbackModel,
   };
 }
 
