@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getDashboardRoute } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -49,7 +50,8 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
     }
 
     if (session) {
-      void router.replace("/");
+      const role = (session.user as { role?: string | null }).role;
+      void router.replace(getDashboardRoute(role));
       router.refresh();
     }
   }, [isPending, session, router]);
@@ -71,7 +73,7 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
 
   async function onSubmit(values: LoginValues) {
     try {
-      const { error } = await authClient.signIn.email({
+      const { data, error } = await authClient.signIn.email({
         email: values.email,
         password: values.password,
       });
@@ -89,7 +91,10 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
         description: "Welcome back to SHUNNO.",
       });
 
-      router.replace("/");
+      const signedInUser = (
+        data as { user?: { role?: string | null } } | null
+      )?.user;
+      router.replace(getDashboardRoute(signedInUser?.role));
       router.refresh();
     } catch {
       toast.error("Sign in failed", {

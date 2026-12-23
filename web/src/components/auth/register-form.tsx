@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getDashboardRoute } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -65,7 +66,8 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
     }
 
     if (session) {
-      void router.replace("/");
+      const role = (session.user as { role?: string | null }).role;
+      void router.replace(getDashboardRoute(role));
       router.refresh();
     }
   }, [isPending, session, router]);
@@ -87,7 +89,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
 
   async function onSubmit(values: RegisterValues) {
     try {
-      const { error } = await authClient.signUp.email({
+      const { data, error } = await authClient.signUp.email({
         name: values.name,
         email: values.email,
         password: values.password,
@@ -103,10 +105,13 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
       }
 
       toast.success("Account created successfully", {
-        description: "You can now sign in to SHUNNO.",
+        description: "Taking you to your student dashboard.",
       });
 
-      router.replace("/");
+      const registeredUser = (
+        data as { user?: { role?: string | null } } | null
+      )?.user;
+      router.replace(getDashboardRoute(registeredUser?.role ?? "student"));
       router.refresh();
     } catch {
       toast.error("Could not create account", {
