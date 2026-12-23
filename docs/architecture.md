@@ -1,62 +1,104 @@
 # SHUNNO — Architecture
 
-**Status:** API and web frontend foundations implemented, including Better Auth (email/password and Google), the home hero, the responsive site header, a frontend-only admin console preview, and a role-aware student dashboard with mock/localStorage data. Student-facing section pages, password reset, email verification, profile management, API integration, and product features are not implemented yet.
+**Status:** The API and web app implement public API-backed Question Bank and server-scored Instant Examinations, the complete home page with shared footer, Better Auth, and role-protected Admin/Student dashboards. Dashboard workspace snapshots persist per user through the same-origin web BFF to Express/MongoDB; their domain content remains sample workspace data. Server-side internal auth/RBAC protects dashboard APIs only; remaining product-domain workflows and public Practice/Study Materials features are pending.
 
-## Approved Technology Stack
+## Technology stack
 
-| Area | Approved technology | Current state |
+| Area | Technology | Current state |
 | --- | --- | --- |
-| Web application | Next.js (App Router), TypeScript | Frontend foundation implemented in `web/` |
-| UI | Tailwind CSS, shadcn/ui | Configured in `web/`; shadcn/ui `Button` and `Sheet` components plus app auth form primitives are used |
-| Server/API | Express.js | API foundation implemented in `api/` with TypeScript |
-| Database | MongoDB | Connected through the Better Auth MongoDB adapter in `web/` |
-| Authentication | Better Auth with email/password and Google | Implemented in `web/`; email verification and password reset are not implemented |
-| Package management | pnpm workspaces | Not initialized; `api/` and `web/` are standalone npm packages |
+| Web application | Next.js 16 (App Router), TypeScript, React Compiler, `cacheComponents` | Implemented in `web/` |
+| UI | Tailwind CSS, shadcn/ui | Configured and used across public pages, auth, admin, and student dashboards |
+| API | Express.js, TypeScript | Implemented in `api/`; runs with `tsx` in development, compiles to `dist/` |
+| Database | MongoDB | Better Auth uses MongoDB via `web/src/lib/mongo.ts`; API modules use `api/src/config/database.ts` |
+| Authentication | Better Auth (email/password and optional Google OAuth) + shared internal BFF token | Better Auth sessions in `web/`; dashboard API auth via `API_INTERNAL_TOKEN` + forwarded user headers |
+| Package management | npm, standalone packages | `api/` and `web/` are separate npm packages; pnpm workspaces are not initialized |
+| Validation | Zod | Web auth forms and API query/path/body/workspace validation |
 
-## Implemented API
+## API architecture (`api/`)
 
-- `api/src/app.ts` creates the Express application and defines the root route.
-- `api/src/server.ts` starts the HTTP server on port `5000` (overridable with the `PORT` environment variable).
-- `GET /` returns `{ "message": "SHUNNO API is running" }` as JSON.
-- `api/test/app.test.ts` verifies the root endpoint.
-- The API uses TypeScript, runs with `tsx` in development, and compiles to `dist/` for production.
+```text
+api/src/
+├── app.ts                  Express app: security/CORS/body limits, health, v1 routers
+├── server.ts               startup, env validation, graceful shutdown
+├── config/
+│   ├── env.ts              Zod-validated environment config
+│   ├── database.ts         cached MongoDB connection, 503 when unconfigured
+│   └── indexes.ts          academic index definitions + ensureIndexes()
+├── middlewares/
+│   ├── request-context.ts  X-Request-Id propagation
+│   ├── request-logger.ts   structured JSON request logging
+│   ├── error-handler.ts    error envelope + 404 handler
+│   └── internal-auth.ts    shared bearer token + X-User-* context + role guard
+├── shared/
+│   ├── errors.ts           AppError + error helpers
+│   ├── validation.ts       Zod parsing, ObjectId/query helpers, regex escaping
+│   ├── pagination.ts       pagination schemas and meta builder
+│   └── logger.ts           level-filtered JSON logger
+├── scripts/ensure-indexes.ts
+├── modules/
+│   ├── academic/
+│   │   ├── classes/        controller, routes, model, service, types
+│   │   ├── subjects/       controller, routes, model, service, types
+│   │   ├── chapters/       controller, routes, model, service, types
+│   │   └── questions/      controller, routes, model, service, mapper, types
+│   ├── dashboard/          controller, routes, service/schemas
+│   └── examinations/       instant-exam model, service, controller, exam.routes
+```
 
-## Implemented Web Frontend
+- `createApp()` in `api/src/app.ts` applies request context, Helmet, allowlisted CORS, structured request logging, disabled `X-Powered-By`, and conditional JSON body parsing: 100kb default, 512kb only for the exact `/api/v1/admin/dashboard` and `/api/v1/student/dashboard` paths.
+- Compatibility/health routes: `GET /` (status message), `GET /health` (liveness), `GET /health/ready` (MongoDB ping with 2.5s timeout; 503 when unavailable).
+- Public v1 routes: `/api/v1/classes`, `/api/v1/subjects`, `/api/v1/chapters`, `/api/v1/questions`, `/api/v1/questions/:id`, and `/api/v1/exams/instant*`.
+- Protected dashboard routes: `/api/v1/admin/dashboard` (GET/PUT) and `/api/v1/student/dashboard` (GET/PUT). `internal-auth.ts` validates `Authorization: Bearer <API_INTERNAL_TOKEN>` with `timingSafeEqual`, requires `X-User-Id` (max 128 chars) and `X-User-Role` (`admin` or `student`), reads optional `X-User-Email`, then `requireRole` enforces the route role. Missing server token config returns `503 AUTH_NOT_CONFIGURED`; wrong/missing credentials return `401`; role mismatch returns `403`.
+- Dashboard service persists `{ state }` per user (`_id` = `X-User-Id`) in `admin_dashboards` or `student_dashboards` with strict role-specific Zod schemas and `updatedAt`/`createdAt`; GET returns `{ state: object|null, updatedAt: string|null }`. Client stores seed defaults and save when no state exists.
+- Instant exam service lists published answerable questions (those with at least one resolvable correct option), creates shuffled server-timed sessions in `exam_sessions`, snapshots public DTO questions, stores a separate internal `answerKey`, scores exact-set answers on submit, supports idempotent repeated submissions, enforces a 30-second grace window after `expiresAt` (`410 EXAM_EXPIRED`), and returns review details only after submission. Active session views never include `answerKey`, `correctAnswer`, or `explanation`; submitted review answers include `correctIndexes`, `correct`, `marksAwarded`, and optional `explanation`.
+- Services own validation-driven filtering, MongoDB queries, pagination, scoring, and workspace persistence. Controllers are thin HTTP adapters. Public DTO mappers (`toPublicClass`, `toPublicSubject`, `toPublicChapter`, `toPublicQuestion`) shape responses and strip internal or sensitive fields.
+- Question listing/retrieval applies both a MongoDB projection and DTO allowlist to exclude `correctAnswer` and `explanation`; only `active`/`published` questions are exposed.
+- All errors use `{ error: { code, message, requestId, details? } }`; all responses carry `X-Request-Id`.
+- `api/src/server.ts` loads `.env`, validates config, starts the listener, and closes the HTTP server and MongoDB client on `SIGINT`/`SIGTERM` with a forced-exit timeout.
+- API tests (32 passing on 2026-12-23) cover routing/security/health/payload limits, question redaction/filtering, dashboard workspace persistence and validation, and instant exam creation/options/scoring/idempotency/expiry with fake collections.
 
-- `web/src/app/layout.tsx` defines the root layout, metadata, fonts, and providers. `next/font/google` loads Geist for UI and Latin text and Noto Serif Bengali as `--font-noto-bengali`; the `font-bengali` utility maps that variable with a sans-serif fallback. `BengaliFont` applies the class and sets `lang` on `<html>` when Bengali is active.
-- `web/src/app/(site)/layout.tsx` renders the public site header, and `web/src/app/(site)/page.tsx` renders the responsive home hero with a CTA, an animated visual, metadata, and JSON-LD. Product features are not implemented yet.
-- `web/src/app/globals.css`, `web/components.json`, and `web/src/lib/utils.ts` configure Tailwind CSS and shadcn/ui.
-- `web/src/components/layout/site-header.tsx` renders a sticky, responsive header with the SHUNNO logo, centered desktop navigation, language and theme controls, Login and Sign Up links, and a mobile menu trigger. It appears at `xl` widths and above and collapses to the mobile menu below `xl`.
-- `web/src/components/layout/mobile-nav.tsx` renders the mobile navigation in a shadcn/ui `Sheet` menu, including icon-labeled navigation links, a preferences card with language and theme controls, and Login and Sign Up links.
-- The header uses indigo primary and ring tokens in both Light and Dark modes, rounded pill navigation and controls, and switches its font to Noto Serif Bengali when বাংলা is active.
-- Navigation links cover Home, Question Bank, Examinations, Study Materials, Practice, and a role-aware Dashboard. Signed-in students see the Student Dashboard at `/dashboard/student`; admins see the Admin Console at `/admin`; signed-out visitors see no dashboard item. Only Home is implemented as a public page; the section destinations are planned, while the student dashboard provides the student-facing learning practice.
-- Theme support uses `next-themes` with class-based Light/Dark themes, dark as the default, and client-side persistence.
-- The language toggle switches the header labels between English and বাংলা (and sets the header `lang` attribute). The preference is stored in browser storage and synchronized across tabs. Full site localization is not implemented.
-- `web/src/components/ui/` contains shadcn/ui primitives plus app-level `Input`, `Label`, `Card`, `Popover`, `Dialog`, `Badge`, `Progress`, `Skeleton`, `Switch`, and `Textarea` components for auth forms, the account menu, the admin console, and the student dashboard; `web/src/components/layout/` contains site-wide layout components including the user menu, `web/src/components/shared/` contains reusable app-level controls including the user avatar, and `web/src/components/providers/` contains client-side providers. Shared navigation configuration lives in `web/src/config/`.
-- `web/src/components/admin/` contains the admin shell (responsive sidebar/topbar, global search, notifications, theme/language controls), shared UI primitives (page header, stat cards, status badges, empty states, data tables, charts, forms, drawers), and feature components for question/exam editors. `web/src/components/admin/shell/` holds the app shell; `web/src/components/admin/ui/` holds primitives and states; `web/src/components/admin/questions/` and `web/src/components/admin/exams/` hold the specialized editors.
-- `web/src/components/student/` contains the student dashboard shell (responsive sidebar/topbar, mobile navigation, sign-out), dialogs for question practice, exam instructions, answer review, material preview, course lessons, and confirmations, plus small UI primitives (page header, empty state, status badge, progress ring).
-- `web/src/lib/student/` contains the student domain model (`types.ts`), seed data (`seed.ts`), a React context store with bookmarks, practice attempts, exam registration, notification read state, profile/settings, lesson completion, and localStorage persistence (`store.tsx`), formatting (`format.ts`), and demo time helpers (`time.ts`).
-- `web/src/config/student-navigation.ts` defines the student sidebar groups/items. `web/src/config/navigation.ts` exposes `getNavigationItems(user)` so signed-in students see `/dashboard/student` and admins see `/admin`; signed-out visitors see no dashboard link.
-- `web/src/messages/student/` contains English and Bengali strings for the student dashboard, merged into `AppMessages` alongside the admin messages.
-- `web/src/app/dashboard/layout.tsx` provides the student data provider and responsive shell, with `app/dashboard/student/` implementing the overview and all dashboard sections. The dashboard is a frontend-only preview with seed data and browser-local persistence.
-- `web/src/lib/admin/` contains the admin domain model (`types.ts`), seed data (`seed.ts`), a React context store with CRUD/moderation/academic actions and localStorage persistence (`store.tsx`), selectors (`selectors.ts`), formatting (`format.ts`), time helpers (`time.ts`), and question import parsing (`question-import.ts`).
-- `web/src/config/admin-navigation.ts` defines the grouped admin navigation. `web/src/hooks/use-pagination.ts` provides shared table pagination. `web/src/messages/admin/` contains English and Bengali strings for every admin namespace.
-- `web/src/app/admin/` implements the dashboard routes: overview, academics, questions (list/new/detail), exams (list/new/detail/edit), students (list/detail), materials, moderation, announcements, results, analytics, team, audit-logs, settings, not-found, and a catch-all. Admin pages use the shared shell and store; they are frontend-only previews with seed data and browser-local persistence.
-- `web/next.config.ts` configures Next.js and Turbopack for the `web/` package.
-- The development server defaults to port `3000`.
-- The frontend does not call the separate Express API yet; auth calls Better Auth route handlers in the web app. Admin and student data are demo/localStorage-only and are not connected to the API or database.
+## Web architecture (`web/`)
 
-## Authentication
+### Public experience
 
-- `web/src/lib/mongo.ts` caches a MongoDB `MongoClient` and `Db` per process and reuses the connection across dev reloads.
-- `web/src/lib/auth.ts` creates a Better Auth instance lazily with the MongoDB adapter, email/password, Google OAuth when credentials are present, 7-day sessions, database-backed rate limiting, and a server-controlled default `student` role.
-- `web/src/app/api/auth/[...all]/route.ts` mounts Better Auth on the web app and runs on the Node.js runtime.
-- `web/src/lib/auth-client.ts` is the browser client used by the login/register forms.
-- `web/src/app/(auth)/login` and `/register` provide validated email/password forms plus Google sign-in. Successful auth redirects to `/`, and already-authenticated users are redirected away.
-- Email/password uses Better Auth's default scrypt hashing, an 8-character minimum and 128-character maximum, and automatic sign-in after registration. Email verification is excluded from the MVP.
-- Google OAuth uses server-side credentials from `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; the OAuth redirect is `/api/auth/callback/google`.
-- `BETTER_AUTH_SECRET`, MongoDB credentials, and Google credentials are environment-only. The MongoDB adapter manages Better Auth collections and indexes; transactions are disabled for standalone MongoDB compatibility.
-- Password reset, email verification, profile/account management, and API-side authentication are not implemented.
-- Authenticated visitors see an avatar (remote image or initials fallback) with a popover for account details and sign out. On mobile the avatar stays left of the hamburger, and the mobile sheet footer includes account details and sign out.
+- `web/src/app/layout.tsx` sets metadata, fonts (Geist for UI/Latin, Noto Serif Bengali for Bangla), and providers (theme, language/i18n, toaster, skip link).
+- `web/src/app/(site)/layout.tsx` wraps `SiteHeader` in `Suspense` (for `cacheComponents`) and renders `SiteFooter`, keeping a full-height flex column.
+- `web/src/app/(site)/page.tsx` renders the home hero (`HeroSection` + `HeroVisual`) followed by `HomeSections` (features, how-it-works steps, CTA panel) with metadata and JSON-LD. `web/src/config/hero.ts` points the primary CTA to `/examinations` and the secondary CTA to `/register`.
+- `web/src/components/layout/site-footer.tsx` is the shared footer with Explore/Account link columns, EN/BN copy, and a year-free rights line (avoiding `new Date()` prerender blocking under `cacheComponents`).
+- `web/src/app/(site)/question-bank/page.tsx` renders `QuestionBankExperience` inside `Suspense` with SEO metadata.
+- `web/src/lib/api/client.ts` is the typed API client for public questions and instant exams: timeout/abort handling, `no-store`, and error mapping to `ApiError` (`REQUEST_TIMEOUT`, `NETWORK_ERROR`, or the API envelope code/message/status/requestId/details). `web/src/lib/api/types.ts` defines public DTOs, pagination, exam option/session/result types, and error envelopes.
+- `QuestionBankExperience` syncs `q`, `difficulty`, `type`, and `page` with URL search params, shows a filter form with localized labels, renders sanitized question cards, loading skeletons, empty/error/retry states, result counts, and pagination. It never displays answer keys or explanations.
+- `/examinations` (`web/src/components/examinations/examination-builder.tsx`) loads `/api/v1/exams/instant/options`, lets the learner choose a subject tab or chapter tab (searchable multi-select), choose question count and duration (defaults to 1 minute per question; resets when count changes unless manually touched), shows loading/error/retry and available counts, and calls `POST /api/v1/exams/instant` before navigating to `/examinations/[sessionId]`.
+- `/examinations/[sessionId]` (`web/src/components/examinations/exam-runner.tsx`) loads the session, synchronizes the countdown from server `serverTime`/`expiresAt`, auto-submits at zero, locks options at zero/submitting, renders radio/checkbox option cards in `grid-cols-1 md:grid-cols-2`, shows a confirmation dialog warning about unanswered questions, keeps a sticky submit bar, and after submission renders score/percent/correct/time-spent stats plus two-column review cards with correct/selected markers and explanations. The page is `noindex` and wraps `params` access in `Suspense`.
+- `web/src/app/robots.ts` allows public pages and disallows `/admin`, `/dashboard`, `/api/`, `/login`, `/register`; `web/src/app/sitemap.ts` lists home, `/question-bank`, and `/examinations`. Admin, student-dashboard, auth, and exam-session pages use `noindex` metadata.
+- Theme uses `next-themes` with class-based Light/Dark themes and dark as the default. Language preference is stored under `shunno-language` (with one-time migration from the legacy `neerav-language` key), synchronized across tabs, and drives English/Bangla message catalogs for the base pages (home, question bank, examinations, footer, navigation) and dashboard copy. Auth forms remain English-only; full site localization is not complete.
 
-Architecture decisions beyond these foundations—such as the frontend-only admin and student previews (seed data and localStorage), role-aware navigation, public section-page architecture, full internationalization, API integration, hosting, data flow, data model, and deployment—are pending.
+### Authentication and dashboard boundary
+
+- `web/src/lib/auth.ts` lazily creates Better Auth with `BETTER_AUTH_SECRET`, MongoDB adapter, email/password (8–128 chars, auto sign-in, no email verification), optional Google OAuth when both credentials exist, a server-controlled `role` field defaulting to `student`, 7-day sessions, database-backed rate limiting, and `trustedOrigins` from the site URL.
+- `web/src/app/api/auth/[...all]/route.ts` mounts Better Auth; `web/src/lib/auth-client.ts` is the browser client.
+- `/login` and `/register` have validated forms, Google sign-in when configured, loading/error states, localized header/navigation, and role-aware redirect through `web/src/lib/roles.ts` (`admin` → `/admin`, otherwise `/dashboard/student`). Email verification, password reset, and profile/account management are pending.
+- `web/src/components/layout/site-header.tsx` and `mobile-nav.tsx` render responsive navigation (Home, Question Bank, Examinations, role-aware Dashboard), theme/language controls, auth links, and a user menu with sign out. Signed-in students see `/dashboard/student`; admins see `/admin`.
+- `web/src/lib/auth-guard.ts` reads the server session via Better Auth. `web/src/app/admin/layout.tsx` and `web/src/app/dashboard/layout.tsx` run role guards inside `Suspense`: unauthenticated users redirect to `/login`; wrong-role users redirect to the counterpart dashboard. Because the guard streams under `cacheComponents`, Next emits a client redirect (`NEXT_REDIRECT`) after the response starts; UI guards are UX only and the BFF/API is the enforcement boundary.
+- `web/src/app/api/backend/[...path]/route.ts` is the same-origin BFF. It accepts only two-segment `(admin|student)/[a-z0-9-]+` paths mapped to `/api/v1/...`, verifies the Better Auth session and role (`401` unauthenticated, `403` role mismatch, `500 AUTH_UNAVAILABLE` on auth lookup errors), requires server-only `API_INTERNAL_TOKEN` (`500 AUTH_NOT_CONFIGURED` when missing), enforces a 600,000-byte body limit (`413`), forwards `Authorization: Bearer <token>` plus `X-User-Id`, `X-User-Role`, optional `X-User-Email` and `X-Request-Id`, proxies with `no-store`, and returns `502 UPSTREAM_UNAVAILABLE` on fetch failure. API base comes from `API_URL` or `NEXT_PUBLIC_API_URL` or `http://localhost:5000`.
+- Dashboard stores (`web/src/lib/admin/store.tsx`, `web/src/lib/student/store.tsx`) hydrate from the BFF, seed/save initial state when absent, debounce PUT saves (350ms), and expose load state/retry. `web/src/components/shared/workspace-gate.tsx` renders loading or error/retry screens while workspace status is not ready.
+- Dashboard domain content remains sample/seed workspace data (questions, exams, students, materials, announcements, analytics, audit logs, settings, etc.); it does not represent production-managed domain services.
+
+## Data flow and boundaries
+
+```text
+Browser ── /question-bank ──► typed web API client ──► Express /api/v1/questions ──► MongoDB questions (public DTO)
+Browser ── /examinations ──► typed web API client ──► Express /api/v1/exams/instant* ──► MongoDB questions + exam_sessions
+Browser ── /login,/register ──► Better Auth route handlers ──► MongoDB auth collections
+Browser ── /admin,/dashboard/student ──► BFF /api/backend/* (Better Auth session + role check)
+        ──► Bearer API_INTERNAL_TOKEN + X-User-* ──► Express dashboard APIs ──► MongoDB admin_dashboards / student_dashboards
+```
+
+## Architecture decisions and pending work
+
+- The Express API is a modular monolith organized by domain modules; keep adding domain logic in services with validation and tests rather than growing controllers.
+- The web BFF + shared internal token is the current API authentication boundary for dashboard calls; public academic/exam endpoints stay unauthenticated. Do not expose `API_INTERNAL_TOKEN` to browsers or widen the BFF allowlist without review.
+- Replace sample workspace domain data with production domain APIs incrementally (academic authoring, question review, exams, materials, audit) while preserving the existing role boundary.
+- Add product-domain schemas for the remaining workflows, automated index management for new collections (including exam-session cleanup/TTL decisions), audit logging for sensitive actions, and deployment hardening.
+- Public Practice Tests and Study Materials pages/APIs remain pending; admin-authored/scheduled exams and rankings also remain pending.
+- Next `cacheComponents` requires dynamic hooks (`usePathname`, `params`, `new Date()`) to stay inside `Suspense` or be avoided in prerender paths; keep new client pages compatible with `npm run build`.
