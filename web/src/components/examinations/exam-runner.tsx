@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import {
   AlertTriangleIcon,
   ArrowLeftIcon,
@@ -120,13 +121,14 @@ export function ExamRunner({ sessionId }: { sessionId: string }) {
           return;
         }
         setLoadState("error");
+        toast.error(t("errorDescription"));
       });
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [reloadKey, sessionId]);
+  }, [reloadKey, sessionId, t]);
 
   useEffect(() => {
     if (loadState !== "ready" || !session || session.status !== "active") {
@@ -195,6 +197,12 @@ export function ExamRunner({ sessionId }: { sessionId: string }) {
           error instanceof Error && error.message
             ? error.message
             : t("submitErrorGeneric"),
+        );
+        toast.error(
+          error instanceof Error && error.message
+            ? error.message
+            : t("submitErrorGeneric"),
+          { duration: 5000 },
         );
         if (!options.auto) {
           setDialogOpen(false);

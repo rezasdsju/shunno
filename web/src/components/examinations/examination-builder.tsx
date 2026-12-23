@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import {
   ArrowRightIcon,
   BookOpenIcon,
@@ -72,13 +73,14 @@ export function ExaminationBuilder() {
         }
         void error;
         setOptionsStatus("error");
+        toast.error(t("builder.optionsErrorDescription"));
       });
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [optionsReloadKey]);
+  }, [optionsReloadKey, t]);
 
   const selectedSubject = useMemo(
     () => options?.subjects.find((subject) => subject.id === subjectId),
@@ -210,12 +212,14 @@ export function ExaminationBuilder() {
           : "";
       if (code === "INSUFFICIENT_QUESTIONS") {
         setSubmitError(t("builder.errorInsufficient"));
+        toast.error(t("builder.errorInsufficient"), { duration: 5000 });
       } else {
-        setSubmitError(
+        const message =
           error instanceof Error && error.message
             ? error.message
-            : t("builder.errorGeneric"),
-        );
+            : t("builder.errorGeneric");
+        setSubmitError(message);
+        toast.error(message, { duration: 5000 });
       }
       setSubmitting(false);
     }
