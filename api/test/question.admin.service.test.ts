@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { ObjectId } from 'mongodb';
+import type { QuestionDocument } from '../src/modules/academic/questions/question.types.js';
+import {
+  createAdminQuestion,
+  deleteAdminQuestion,
+  updateAdminQuestion,
+} from '../src/modules/academic/questions/question.admin.service.js';
+import { AppError } from '../src/shared/errors.js';
+
+const CLASS_ID = new ObjectId('507f1f77bcf86cd799439031');
+const SUBJECT_ID = new ObjectId('507f1f77bcf86cd799439011');
+const CHAPTER_ID = new ObjectId('507f1f77bcf86cd799439021');
+
+function createFakeStore() {
+  const documents: QuestionDocument[] = [];
+
+  const collection = {
+    find() {
+      return {
+        sort() {
+          return {
+            skip() {
+              return {
+                limit() {
+                  return { toArray: async () => documents };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+    countDocuments: async () => documents.length,
+    findOne: async (filter: Record<string, unknown>) => {
+      if (filter._id) {
+        return (
+          documents.find(
+            (document) => String(document._id) === String(filter._id),
+          ) ?? null
+        );
+      }
+      if (filter.dedupeKey) {
+        return (
+          documents.find((document) => document.dedupeKey === filter.dedupeKey) ??
+          null
+        );
+      }
+      return null;
+    },
+    insertOne: async (document: Record<string, unknown>) => {
+      documents.push(document as unknown as QuestionDocument);
+      return { acknowledged: true };
+    },
+    updateOne: async (
+      filter: Record<string, unknown>,
+      update: Record<string, unknown>,
+    ) => {
+      const index = documents.findIndex(
+        (document) => String(document._id) === String(filter._id),
+      );
+      if (index < 0) {
+        return { matchedCount: 0 };
+      }
+      documents[index] = {
+        ...documents[index]!,
+        ...((update.$set ?? {}) as Partial<QuestionDocument>),
+      };
+      return { matchedCount: 1 };
+    },
+    deleteOne: async (filter: Record<string, unknown>) => {
+      const index = documents.findIndex(
+        (document) => String(document._id) === String(filter._id),
+      );
+      if (index < 0) {
+        return { deletedCount: 0 };
+      }
+      documents.splice(index, 1);
+      return { deletedCount: 1 };
+    },
+  };
+
+  const academic = (id: ObjectId, extra: Record<string, unknown>) => ({
+    findOne: async (filter: Record<string, unknown>) =>
+      String(filter._id) === String(id) ? { _id: id, ...extra } : null,
+  });
+
+  return {
+    documents,
+    dependencies: {
+      getCollection: async () => collection,
+      academics: {
+        getClasses: async () =>
+          academic(CLASS_ID, { name: 'Government Job' }) as never,
+        getSubjects: async () =>
+          academic(SUBJECT_ID, {
+            name: 'English',
+            classId: CLASS_ID,
+          }) as never,
+        getChapters: async () =>
+          academic(CHAPTER_ID, {
+            name: 'Idioms and Phrases',
+            subjectId: SUBJECT_ID,
+          }) as never,
+      },
+      now: () => new Date('2026-12-23T10:00:00.000Z'),
+    },
+  };
+}
+
+const validInput = {
+  classId: CLASS_ID.toHexString(),
+  subjectId: SUBJECT_ID.toHexString(),
+  chapterId: CHAPTER_ID.toHexString(),
+  type: 'mcq',
+  question: 'What does the idiom "a blessing in disguise" mean?',
+  options: [
+    'A hidden benefit',
+    'A sudden loss',
+    'A lucky charm',
+    'A difficult task',
+  ],
+  correctIndexes: [0],
+  explanation:
+    'The idiom refers to something that seems bad at first but turns out to be beneficial.',
+  difficulty: 'medium',
+  marks: 1,
+  status: 'published',
+  code: 'ENG-IDIOM-001',
+  tags: ['idioms'],
+};
+
+describe('admin question management', () => {
+  it('creates, updates and deletes a question with academic snapshots', async () => {
+    const { documents, dependencies } = createFakeStore();
+    const created = await createAdminQuestion(validInput, { userId: 'admin-1' }, dependencies);
+
+    assert.equal(documents.length, 1);
+    assert.equal(created.className, 'Government Job');
+    assert.equal(created.subjectName, 'English');
+    assert.equal(created.chapterName, 'Idioms and Phrases');
+    assert.deepEqual(created.correctIndexes, [0]);
+    assert.equal(documents[0]?.createdBy, 'admin-1');
+
+    const updated = await updateAdminQuestion(
+      created.id,
+      { ...validInput, question: 'What does the idiom "a blessing in disguise" mean in English?' },
+      { userId: 'admin-1' },
+      dependencies,
+    );
+    assert.equal(updated.id, created.id);
+    assert.match(updated.question, /in English/);
+
+    const deleted = await deleteAdminQuestion(created.id, dependencies);
+    assert.equal(deleted.deleted, true);
+    assert.equal(documents.length, 0);
+
+    await assert.rejects(
+      () => deleteAdminQuestion(created.id, dependencies),
+      (error: unknown) =>
+        error instanceof AppError && error.code === 'NOT_FOUND',
+    );
+  });
+
+  it('rejects duplicate questions and invalid option shapes', async () => {
+    const { dependencies } = createFakeStore();
+    await createAdminQuestion(validInput, { userId: 'admin-1' }, dependencies);
+
+    await assert.rejects(
+      () =>
+        createAdminQuestion(validInput, { userId: 'admin-1' }, dependencies),
+      (error: unknown) =>
+        error instanceof AppError && error.code === 'DUPLICATE_QUESTION',
+    );
+
+    await assert.rejects(
+      () =>
+        createAdminQuestion(
+          { ...validInput, question: 'Another question?', options: ['A', 'B', 'C'] },
+          { userId: 'admin-1' },
+          dependencies,
+        ),
+      (error: unknown) =>
+        error instanceof AppError && error.code === 'VALIDATION_ERROR',
+    );
+  });
+});
