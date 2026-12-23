@@ -411,7 +411,10 @@ describe('instant exam submission', () => {
 
   it('rejects invalid answers and expired sessions safely', async () => {
     const { store, session, start } = await createSession();
-    const dependencies = createDependencies(store);
+    const dependencies = {
+      ...createDependencies(store),
+      now: () => new Date(start.getTime() + 10_000),
+    };
     const first = session.questions.find(
       (question) => question.question === 'Question 1?',
     )!;
