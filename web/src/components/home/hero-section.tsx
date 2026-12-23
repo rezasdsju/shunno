@@ -2,11 +2,7 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  ArrowRightIcon,
-  ClipboardCheckIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { ArrowRightIcon, SparklesIcon, UserPlusIcon } from "lucide-react";
 import { HeroVisual } from "@/components/home/hero-visual";
 import { buttonVariants } from "@/components/ui/button";
 import { HERO_ROUTES } from "@/config/hero";
@@ -147,7 +143,7 @@ export function HeroSection() {
                 styles.secondaryCta,
               )}
             >
-              <ClipboardCheckIcon
+              <UserPlusIcon
                 aria-hidden="true"
                 className={cn(
                   styles.secondaryIcon,

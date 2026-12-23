@@ -45,14 +45,14 @@ export function SiteHeader() {
   async function handleSignOut() {
     try {
       await authClient.signOut();
-      toast.success("Signed out successfully", {
-        description: "You have been signed out.",
+      toast.success(t("toast.signedOutTitle"), {
+        description: t("toast.signedOutDescription"),
       });
       router.replace("/");
       router.refresh();
     } catch {
-      toast.error("Could not sign out", {
-        description: "Please try again.",
+      toast.error(t("toast.signOutErrorTitle"), {
+        description: t("toast.signOutErrorDescription"),
         duration: 5000,
       });
     }

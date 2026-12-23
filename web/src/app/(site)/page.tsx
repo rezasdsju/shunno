@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HomeSections } from "@/components/home/home-sections";
 import { HeroSection } from "@/components/home/hero-section";
 import { getSiteUrl } from "@/lib/site";
 
@@ -31,6 +32,7 @@ export default function Home() {
       />
       <main id="main-content" tabIndex={-1} className="outline-none">
         <HeroSection />
+        <HomeSections />
       </main>
     </>
   );

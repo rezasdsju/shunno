@@ -1,4 +1,4 @@
 export const HERO_ROUTES = {
-  primaryCta: "/study-materials",
-  secondaryCta: "/examinations",
+  primaryCta: "/examinations",
+  secondaryCta: "/register",
 } as const;
