@@ -106,6 +106,10 @@
       "searchPlaceholder": "Try a keyword or topic",
       "difficulty": "Difficulty",
       "type": "Question type",
+      "subject": "Subject",
+      "allSubjects": "All subjects",
+      "chapter": "Chapter",
+      "allChapters": "All chapters",
       "all": "All",
       "apply": "Apply filters",
       "reset": "Reset"
@@ -245,6 +249,48 @@
       }
     }
   },
+  "Practice": {
+    "optionsLabel": "Practice options",
+    "correctLabel": "Correct",
+    "multipleHint": "Select every answer that applies.",
+    "singleHint": "Select one answer.",
+    "submitting": "Submitting...",
+    "submitAnswer": "Submit answer",
+    "correct": "Correct",
+    "incorrect": "Incorrect",
+    "correctAnswer": "Correct answer",
+    "solution": "Solution",
+    "noExplanation": "No explanation was provided for this question.",
+    "loadingQuestions": "Loading questions...",
+    "submitError": "Could not submit your answer. Please try again.",
+    "loadMoreError": "Could not load more questions. Please try again.",
+    "eyebrow": "Practice",
+    "title": "Practice questions",
+    "description": "Choose a subject and chapter, then answer questions one at a time with immediate review.",
+    "loadingOptions": "Loading subjects and chapters...",
+    "optionsErrorTitle": "Could not load practice options",
+    "optionsErrorDescription": "Please check your connection and try again.",
+    "retry": "Try again",
+    "subjectLabel": "Subject",
+    "selectSubject": "Select a subject",
+    "chapterLabel": "Chapter",
+    "allChapters": "All chapters",
+    "reset": "Reset",
+    "selectHint": "Select a subject to see its chapters.",
+    "chooseTitle": "Choose a subject and chapter",
+    "chooseDescription": "Pick a scope to start practicing. You can change the selection at any time.",
+    "questionsErrorTitle": "Could not load questions",
+    "questionsErrorDescription": "Please check your connection and try again.",
+    "emptyTitle": "No questions found",
+    "emptyDescription": "Try another subject or chapter.",
+    "loadingMore": "Loading more questions...",
+    "loadMore": "Load more questions",
+    "marks": "{count, plural, one {# mark} other {# marks}}",
+    "questionCount": "{count, plural, one {# question} other {# questions}}",
+    "selectedSubjectHint": "Selected subject: {subject} ({className})",
+    "loadedSummary": "Showing {shown} of {available} questions.",
+    "remainingCount": "{count, plural, one {# question remaining} other {# questions remaining}}"
+  },
   "Footer": {
     "description": "A modern learning workspace for practice questions, instant examinations, study materials, and steady progress.",
     "columns": {
@@ -262,5 +308,44 @@
     },
     "rights": "© SHUNNO. All rights reserved.",
     "note": "Learn Smarter. Prepare Better. Achieve More."
+  },
+  "ProfileImage": {
+    "errors": {
+      "authUnavailable": {
+        "message": "Authentication is temporarily unavailable."
+      },
+      "unauthorized": {
+        "message": "Authentication is required."
+      },
+      "uploadNotConfigured": {
+        "message": "Image uploads are not configured on this server yet."
+      },
+      "invalidFormData": {
+        "message": "Upload the profile image as multipart form data."
+      },
+      "fileRequired": {
+        "message": "Select an image file to upload.",
+        "detail": "An image file is required."
+      },
+      "unsupportedImageType": {
+        "message": "Upload a JPEG, PNG, WebP, or GIF image.",
+        "detail": "Unsupported image format."
+      },
+      "payloadTooLarge": {
+        "message": "Profile images must be 5 MB or smaller."
+      },
+      "uploadUnreachable": {
+        "message": "The image host could not be reached. Try again or paste an image link instead."
+      },
+      "uploadFailed": {
+        "message": "The image could not be uploaded. Try again or paste an image link instead."
+      },
+      "invalidResponse": {
+        "message": "The image host returned an invalid response."
+      },
+      "noUsableUrl": {
+        "message": "The image host did not return a usable image URL."
+      }
+    }
   }
 }
