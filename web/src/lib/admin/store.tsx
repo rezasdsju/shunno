@@ -6,14 +6,15 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
+  useState,
   type ReactNode,
 } from "react";
-import {
-  CURRENT_ADMIN,
-  DEMO_STORAGE_KEY,
-  DEMO_STORAGE_VERSION,
-  createInitialState,
-} from "@/lib/admin/seed";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { WorkspaceErrorScreen, WorkspaceLoadingScreen } from "@/components/shared/workspace-gate";
+import { fetchAdminDashboard, saveAdminDashboard } from "@/lib/dashboard-api";
+import { CURRENT_ADMIN, createInitialState } from "@/lib/admin/seed";
 import type {
   AdminState,
   AdminStore,
@@ -428,55 +429,117 @@ function reducer(state: AdminState, action: Action): AdminState {
 
 const AdminStoreContext = createContext<AdminStore | null>(null);
 
-function loadStoredState(): AdminState | null {
-  try {
-    if (typeof window === "undefined") {
-      return null;
-    }
-    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-    const parsed = JSON.parse(raw) as Partial<AdminState>;
-    if (parsed.version !== DEMO_STORAGE_VERSION) {
-      return null;
-    }
-    const requiredKeys: Array<keyof AdminState> = [
-      "questions",
-      "academicNodes",
-      "exams",
-      "students",
-      "materials",
-      "reports",
-      "announcements",
-      "team",
-      "auditLogs",
-      "settings",
-    ];
-    if (requiredKeys.some((key) => parsed[key] === undefined)) {
-      return null;
-    }
-    return parsed as AdminState;
-  } catch {
-    return null;
+const ADMIN_STATE_ARRAY_KEYS = [
+  "questions",
+  "academicNodes",
+  "exams",
+  "attempts",
+  "submissions",
+  "students",
+  "materials",
+  "reports",
+  "announcements",
+  "team",
+  "auditLogs",
+  "activities",
+  "alerts",
+  "registrations",
+  "participation",
+  "engagement",
+  "difficultyMix",
+] as const satisfies ReadonlyArray<keyof AdminState>;
+
+function isAdminState(value: unknown): value is AdminState {
+  if (!value || typeof value !== "object") {
+    return false;
   }
+
+  const candidate = value as Record<string, unknown>;
+  return (
+    ADMIN_STATE_ARRAY_KEYS.every((key) => Array.isArray(candidate[key])) &&
+    Boolean(candidate.settings) &&
+    typeof candidate.settings === "object" &&
+    !Array.isArray(candidate.settings)
+  );
 }
 
 export function AdminDataProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, () => {
-    return loadStoredState() ?? createInitialState();
-  });
+  const tCommon = useTranslations("Admin.common");
+  const tActions = useTranslations("Admin.actions");
+  const [state, dispatch] = useReducer(reducer, undefined, createInitialState);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [reloadKey, setReloadKey] = useState(0);
+  const skipNextSaveRef = useRef(false);
+  const lastSaveErrorAtRef = useRef(0);
 
   useEffect(() => {
-    if (typeof window === "undefined") {
+    let cancelled = false;
+
+    async function loadWorkspace() {
+      try {
+        const snapshot = await fetchAdminDashboard();
+        if (cancelled) {
+          return;
+        }
+
+        let nextState: AdminState;
+        if (snapshot.state) {
+          if (!isAdminState(snapshot.state)) {
+            throw new Error("The saved admin workspace is invalid.");
+          }
+          nextState = snapshot.state;
+        } else {
+          nextState = createInitialState();
+          await saveAdminDashboard(nextState);
+          if (cancelled) {
+            return;
+          }
+        }
+
+        skipNextSaveRef.current = true;
+        dispatch({ type: "hydrate", state: nextState });
+        if (!cancelled) {
+          setStatus("ready");
+        }
+      } catch {
+        if (!cancelled) {
+          setStatus("error");
+        }
+      }
+    }
+
+    void loadWorkspace();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  useEffect(() => {
+    if (status !== "ready") {
       return;
     }
-    try {
-      window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Storage may be unavailable or full; the in-memory preview still works.
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
     }
-  }, [state]);
+
+    const timer = window.setTimeout(() => {
+      void saveAdminDashboard(state).catch((error: unknown) => {
+        const now = Date.now();
+        if (now - lastSaveErrorAtRef.current > 4000) {
+          lastSaveErrorAtRef.current = now;
+          toast.error("Changes could not be saved", {
+            description:
+              error instanceof Error
+                ? error.message
+                : "Please check your connection and try again.",
+          });
+        }
+      });
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [state, status]);
 
   const store = useMemo<AdminStore>(
     () => ({
@@ -512,6 +575,24 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     }),
     [state],
   );
+
+  if (status === "loading") {
+    return <WorkspaceLoadingScreen label={tCommon("loading")} />;
+  }
+
+  if (status === "error") {
+    return (
+      <WorkspaceErrorScreen
+        title={tCommon("error")}
+        description={tCommon("errorHint")}
+        retryLabel={tActions("retry")}
+        onRetry={() => {
+          setStatus("loading");
+          setReloadKey((current) => current + 1);
+        }}
+      />
+    );
+  }
 
   return (
     <AdminStoreContext.Provider value={store}>

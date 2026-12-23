@@ -1,7 +1,37 @@
-import { Suspense } from "react";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 import { StudentDataProvider } from "@/lib/student/store";
 import { StudentShell } from "@/components/student/student-shell";
+import { getServerSession } from "@/lib/auth-guard";
+import { isAdminRole } from "@/lib/roles";
+
+export const metadata: Metadata = {
+  title: "Student Dashboard",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
+async function StudentGuard({ children }: { children: ReactNode }) {
+  const session = await getServerSession();
+
+  if (!session) {
+    redirect("/login?next=/dashboard/student");
+  }
+
+  if (isAdminRole(session.user.role)) {
+    redirect("/admin");
+  }
+
+  return (
+    <StudentDataProvider>
+      <StudentShell>{children}</StudentShell>
+    </StudentDataProvider>
+  );
+}
 
 export default function DashboardLayout({
   children,
@@ -20,9 +50,7 @@ export default function DashboardLayout({
         </div>
       }
     >
-      <StudentDataProvider>
-        <StudentShell>{children}</StudentShell>
-      </StudentDataProvider>
+      <StudentGuard>{children}</StudentGuard>
     </Suspense>
   );
 }

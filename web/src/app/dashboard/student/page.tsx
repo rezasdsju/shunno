@@ -167,13 +167,13 @@ export default function DashboardOverviewPage() {
             </p>
             <div className="flex flex-wrap gap-2">
               <Link
-                href="/dashboard/learning"
+                href="/dashboard/student/learning"
                 className={buttonVariants({ className: "rounded-xl" })}
               >
                 {tActions("continue")}
               </Link>
               <Link
-                href="/dashboard/practice"
+                href="/dashboard/student/practice"
                 className={buttonVariants({
                   variant: "outline",
                   className: "rounded-xl",
@@ -246,7 +246,7 @@ export default function DashboardOverviewPage() {
               </p>
             </div>
             <Link
-              href="/dashboard/learning"
+              href="/dashboard/student/learning"
               className="text-xs font-medium text-primary hover:underline"
             >
               {t("viewAll")}
@@ -272,7 +272,7 @@ export default function DashboardOverviewPage() {
                     <Progress value={progress} className="mt-2" />
                   </div>
                   <Link
-                    href="/dashboard/learning"
+                    href="/dashboard/student/learning"
                     className={buttonVariants({
                       variant: "outline",
                       size: "sm",
@@ -306,7 +306,7 @@ export default function DashboardOverviewPage() {
                   {upcomingExam.questionCount} {t("stats.examQuestions")}
                 </StatusBadge>
                 <Link
-                  href="/dashboard/exams"
+                  href="/dashboard/student/exams"
                   className={buttonVariants({
                     variant: "outline",
                     size: "sm",
@@ -323,7 +323,7 @@ export default function DashboardOverviewPage() {
                   {t("noUpcomingDescription")}
                 </p>
                 <Link
-                  href="/dashboard/exams"
+                  href="/dashboard/student/exams"
                   className={buttonVariants({
                     variant: "outline",
                     size: "sm",

@@ -6,8 +6,17 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
+  useState,
   type ReactNode,
 } from "react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { WorkspaceErrorScreen, WorkspaceLoadingScreen } from "@/components/shared/workspace-gate";
+import {
+  fetchStudentDashboard,
+  saveStudentDashboard,
+} from "@/lib/dashboard-api";
 import { createInitialStudentData } from "./seed";
 import type {
   ActivityItem,
@@ -15,35 +24,6 @@ import type {
   StudentData,
   StudentProfile,
 } from "./types";
-
-const STORAGE_KEY = "shunno-student-dashboard:v1";
-
-function loadStudentData(): StudentData | null {
-  try {
-    if (typeof window === "undefined") {
-      return null;
-    }
-
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-
-    const parsed = JSON.parse(raw) as Partial<StudentData>;
-    if (
-      !parsed.profile ||
-      !Array.isArray(parsed.questions) ||
-      !Array.isArray(parsed.courses) ||
-      !Array.isArray(parsed.attempts)
-    ) {
-      return null;
-    }
-
-    return parsed as StudentData;
-  } catch {
-    return null;
-  }
-}
 
 type StudentAction =
   | { type: "toggleQuestionBookmark"; id: string }
@@ -77,6 +57,7 @@ type StudentAction =
       lessonTitle: string;
       activity: ActivityItem;
     }
+  | { type: "hydrate"; state: StudentData }
   | { type: "reset" };
 
 function toggleId(values: string[], id: string): string[] {
@@ -90,6 +71,8 @@ function studentReducer(
   action: StudentAction,
 ): StudentData {
   switch (action.type) {
+    case "hydrate":
+      return action.state;
     case "toggleQuestionBookmark":
       return {
         ...state,
@@ -192,18 +175,112 @@ type StudentContextValue = {
 
 const StudentDataContext = createContext<StudentContextValue | null>(null);
 
+const STUDENT_STATE_ARRAY_KEYS = [
+  "courses",
+  "questions",
+  "materials",
+  "tests",
+  "exams",
+  "results",
+  "attempts",
+  "notifications",
+  "activities",
+  "performance",
+  "bookmarkedQuestionIds",
+  "bookmarkedMaterialIds",
+  "registeredExamIds",
+] as const satisfies ReadonlyArray<keyof StudentData>;
+
+function isStudentData(value: unknown): value is StudentData {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  return (
+    STUDENT_STATE_ARRAY_KEYS.every((key) => Array.isArray(candidate[key])) &&
+    Boolean(candidate.profile) &&
+    typeof candidate.profile === "object" &&
+    !Array.isArray(candidate.profile)
+  );
+}
+
 export function StudentDataProvider({ children }: { children: ReactNode }) {
-  const [data, dispatch] = useReducer(studentReducer, undefined, () => {
-    return loadStudentData() ?? createInitialStudentData();
-  });
+  const tActions = useTranslations("Student.actions");
+  const [data, dispatch] = useReducer(studentReducer, undefined, createInitialStudentData);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [reloadKey, setReloadKey] = useState(0);
+  const skipNextSaveRef = useRef(false);
+  const lastSaveErrorAtRef = useRef(0);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      // Local preview data is optional; the in-memory dashboard still works.
+    let cancelled = false;
+
+    async function loadWorkspace() {
+      try {
+        const snapshot = await fetchStudentDashboard();
+        if (cancelled) {
+          return;
+        }
+
+        let nextData: StudentData;
+        if (snapshot.state) {
+          if (!isStudentData(snapshot.state)) {
+            throw new Error("The saved student workspace is invalid.");
+          }
+          nextData = snapshot.state;
+        } else {
+          nextData = createInitialStudentData();
+          await saveStudentDashboard(nextData);
+          if (cancelled) {
+            return;
+          }
+        }
+
+        skipNextSaveRef.current = true;
+        dispatch({ type: "hydrate", state: nextData });
+        if (!cancelled) {
+          setStatus("ready");
+        }
+      } catch {
+        if (!cancelled) {
+          setStatus("error");
+        }
+      }
     }
-  }, [data]);
+
+    void loadWorkspace();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  useEffect(() => {
+    if (status !== "ready") {
+      return;
+    }
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void saveStudentDashboard(data).catch((error: unknown) => {
+        const now = Date.now();
+        if (now - lastSaveErrorAtRef.current > 4000) {
+          lastSaveErrorAtRef.current = now;
+          toast.error("Changes could not be saved", {
+            description:
+              error instanceof Error
+                ? error.message
+                : "Please check your connection and try again.",
+          });
+        }
+      });
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [data, status]);
 
   const actions = useMemo<StudentActions>(
     () => ({
@@ -287,6 +364,24 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
     () => ({ data, actions }),
     [data, actions],
   );
+
+  if (status === "loading") {
+    return <WorkspaceLoadingScreen label={tActions("loading")} />;
+  }
+
+  if (status === "error") {
+    return (
+      <WorkspaceErrorScreen
+        title={tActions("loadErrorTitle")}
+        description={tActions("loadErrorDescription")}
+        retryLabel={tActions("retry")}
+        onRetry={() => {
+          setStatus("loading");
+          setReloadKey((current) => current + 1);
+        }}
+      />
+    );
+  }
 
   return (
     <StudentDataContext.Provider value={value}>
