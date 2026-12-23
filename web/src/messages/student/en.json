@@ -116,11 +116,13 @@
       "registeredSuccess": "Registration confirmed.",
       "registrationRemoved": "Registration removed.",
       "profileSaved": "Profile and settings saved.",
-      "demoReset": "Demo data has been reset.",
+      "demoReset": "Workspace data has been reset.",
       "markAllReadSuccess": "All notifications marked as read.",
       "lessonCompleted": "Lesson marked complete.",
       "attemptSaved": "Your attempt has been saved.",
-      "latest": "Latest"
+      "latest": "Latest",
+      "loadErrorTitle": "Could not load your dashboard",
+      "loadErrorDescription": "We could not load your saved workspace. Check your connection and try again."
     },
     "overview": {
       "title": "Overview",
@@ -337,7 +339,7 @@
       "video": "Video",
       "previewTitle": "Material preview",
       "bookmarkMaterial": "Bookmark material",
-      "downloadToast": "Download is not connected in this demo."
+      "downloadToast": "Downloads are not connected to the workspace yet."
     },
     "performance": {
       "title": "Performance",
@@ -408,9 +410,8 @@
       "examAlerts": "Exam alerts",
       "announcements": "Announcements",
       "messages": "Messages",
-      "email": "Email notifications",
-      "name": "Full name",
       "email": "Email",
+      "name": "Full name",
       "academicLevel": "Academic level",
       "board": "Board",
       "stream": "Stream",
@@ -420,14 +421,14 @@
       "save": "Save changes",
       "saving": "Saving...",
       "saved": "Profile and settings saved.",
-      "resetDemo": "Reset demo data",
-      "resetDescription": "Restore the original sample data and remove local changes.",
-      "resetConfirm": "Reset demo data?",
-      "resetConfirmDescription": "This will restore the original sample data. This cannot be undone.",
+      "resetDemo": "Reset workspace data",
+      "resetDescription": "Restore the original starting data and remove saved changes.",
+      "resetConfirm": "Reset workspace data?",
+      "resetConfirmDescription": "This will restore the original starting data in your workspace and cannot be undone.",
       "cancel": "Cancel",
-      "resetSuccess": "Demo data has been reset.",
+      "resetSuccess": "Workspace data has been reset.",
       "signOut": "Sign out",
-      "storageNote": "Your dashboard data is stored locally in this browser for demo purposes.",
+      "storageNote": "Your dashboard data is saved to your SHUNNO account.",
       "levels": {
         "class-1": "Class 1",
         "class-2": "Class 2",
@@ -466,7 +467,7 @@
       "saveError": "Please fix the highlighted fields before saving.",
       "goalsPlaceholder": "Comma-separated goals",
       "interestsPlaceholder": "Comma-separated interests",
-      "accountDescription": "Your account is a demo profile. Data stays in this browser.",
+      "accountDescription": "Sign in with your SHUNNO account to access your saved dashboard workspace.",
       "signOutDescription": "You can sign out from the top bar."
     }
   }

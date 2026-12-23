@@ -4,8 +4,6 @@
       "home": "Home",
       "questionBank": "Question Bank",
       "examinations": "Examinations",
-      "studyMaterials": "Study Materials",
-      "practice": "Practice",
       "dashboard": "Dashboard",
       "adminDashboard": "Admin Console"
     },
@@ -28,6 +26,12 @@
     "actions": {
       "toggleTheme": "Toggle light and dark theme",
       "skipToContent": "Skip to main content"
+    },
+    "toast": {
+      "signedOutTitle": "Signed out successfully",
+      "signedOutDescription": "You have been signed out.",
+      "signOutErrorTitle": "Could not sign out",
+      "signOutErrorDescription": "Please try again."
     }
   },
   "Hero": {
@@ -38,7 +42,225 @@
       "line3": "Achieve More."
     },
     "description": "Access quality study materials, practice questions, online examinations, and essential learning resources—all in one place.",
-    "primaryCta": "Explore Resources",
-    "secondaryCta": "Take an Exam"
+    "primaryCta": "Start an instant exam",
+    "secondaryCta": "Create Account"
+  },
+  "Home": {
+    "features": {
+      "eyebrow": "Why SHUNNO",
+      "title": "Everything you need to prepare with confidence",
+      "description": "Practice with purpose, test your understanding under real timing, and keep your learning organized in one focused workspace.",
+      "items": {
+        "questionBank": {
+          "title": "Reviewed question bank",
+          "description": "Browse published questions by subject, chapter, difficulty and type. Answer keys stay hidden while you practice."
+        },
+        "examinations": {
+          "title": "Instant examinations",
+          "description": "Pick a subject or any mix of chapters, choose how many questions you want and set your own time."
+        },
+        "materials": {
+          "title": "Study materials",
+          "description": "Keep notes, guides and reference resources close to the questions you are practicing."
+        },
+        "progress": {
+          "title": "Progress you can see",
+          "description": "Review scores, correct answers and explanations after each exam to focus on what comes next."
+        }
+      }
+    },
+    "howItWorks": {
+      "eyebrow": "How it works",
+      "title": "From practice to progress in three steps",
+      "description": "No complicated setup. Choose what to study, start an exam and learn from the review.",
+      "steps": {
+        "step1": {
+          "title": "Choose your scope",
+          "description": "Select one subject or combine specific chapters from the available question bank."
+        },
+        "step2": {
+          "title": "Set your exam",
+          "description": "Pick the question count and duration. By default every question gives you one minute."
+        },
+        "step3": {
+          "title": "Submit and review",
+          "description": "Answers are scored on the server. See your score, correct options and explanations right away."
+        }
+      }
+    },
+    "cta": {
+      "eyebrow": "Ready when you are",
+      "title": "Start your next practice session today",
+      "description": "Jump into an instant exam or explore the question bank first. Both are open without an account.",
+      "primary": "Explore the question bank",
+      "secondary": "Create a free account"
+    }
+  },
+  "QuestionBank": {
+    "eyebrow": "Question Bank",
+    "title": "Browse reviewed questions",
+    "description": "Search published practice questions by subject, chapter, difficulty and question type. Answer keys and explanations stay hidden until the review rules allow them.",
+    "filters": {
+      "heading": "Filter questions",
+      "search": "Search questions",
+      "searchPlaceholder": "Try a keyword or topic",
+      "difficulty": "Difficulty",
+      "type": "Question type",
+      "all": "All",
+      "apply": "Apply filters",
+      "reset": "Reset"
+    },
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "types": {
+      "mcq": "Single choice",
+      "single_choice": "Single choice",
+      "multiple_choice": "Multiple choice",
+      "true_false": "True / False"
+    },
+    "card": {
+      "marks": "{count, plural, one {# mark} other {# marks}}",
+      "optionsLabel": "Options",
+      "answerHidden": "Answer and explanation are hidden until review is allowed."
+    },
+    "results": {
+      "summary": "{total, plural, =0 {No questions found} one {# question found} other {# questions found}}",
+      "page": "Page {page} of {totalPages}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "states": {
+      "loading": "Loading questions",
+      "emptyTitle": "No questions match these filters",
+      "emptyDescription": "Try a different search or clear one of the filters.",
+      "errorTitle": "We could not load the question bank",
+      "errorDescription": "The question service is unavailable right now. Please try again.",
+      "retry": "Try again",
+      "clearFilters": "Clear filters"
+    }
+  },
+  "Examinations": {
+    "eyebrow": "Instant Examination",
+    "title": "Build your own exam",
+    "description": "Choose a subject or any combination of chapters, set how many questions you want, and adjust the timer. Every question starts with one minute by default.",
+    "builder": {
+      "loadingOptions": "Loading available subjects and chapters…",
+      "optionsErrorTitle": "Could not load exam options",
+      "optionsErrorDescription": "The exam service is unavailable right now. Check your connection and try again.",
+      "retry": "Try again",
+      "scopeTitle": "Choose what to cover",
+      "scopeDescription": "Focus on one subject or hand-pick chapters from across subjects.",
+      "subjectTab": "By subject",
+      "chaptersTab": "By chapters",
+      "subjectLabel": "Subject",
+      "subjectHint": "Question counts include published, answerable questions.",
+      "subjectPlaceholder": "Select a subject",
+      "chaptersLabel": "Chapters",
+      "chaptersPlaceholder": "Select one or more chapters",
+      "selectedChapters": "{count, plural, =0 {No chapters selected} one {# chapter selected} other {# chapters selected}}",
+      "chapterSearchPlaceholder": "Search chapters or subjects",
+      "availableCount": "{count, plural, one {# question} other {# questions}}",
+      "noQuestionsForScope": "No published questions are available for this selection yet. Try another subject or chapter.",
+      "questionCountLabel": "Number of questions",
+      "questionCountHint": "Choose between 1 and {max}.",
+      "durationLabel": "Duration (minutes)",
+      "durationHint": "Defaults to one minute per question. Set any value from 1 to 300 minutes.",
+      "resetDuration": "Reset to 1 minute per question",
+      "summaryTitle": "Exam summary",
+      "summaryScope": "Scope",
+      "summaryQuestions": "Questions",
+      "summaryDuration": "Duration",
+      "summaryAvailable": "Available",
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "summaryNote": "The timer starts as soon as the exam is created. Answers are scored on the server when you submit.",
+      "start": "Start exam",
+      "starting": "Preparing exam…",
+      "selectScopeFirst": "Select a subject or at least one chapter to continue.",
+      "errorInsufficient": "There are not enough published questions for this selection. Reduce the question count or choose another scope.",
+      "errorGeneric": "The exam could not be created. Please try again."
+    },
+    "runner": {
+      "eyebrow": "Instant Examination",
+      "title": "Exam in progress",
+      "description": "Answer at your own pace before the timer runs out. Your responses are scored on the server when you submit.",
+      "backToSetup": "Back to exam setup",
+      "timerLabel": "Time remaining",
+      "timerAria": "{time} remaining",
+      "answered": "{answered} of {total} answered",
+      "progressLabel": "Answered progress",
+      "questionLabel": "Question {number}",
+      "singleHint": "Select the correct option.",
+      "multipleHint": "Select all correct options.",
+      "marks": "{count, plural, one {# mark} other {# marks}}",
+      "submit": "Submit exam",
+      "submitting": "Submitting…",
+      "submitDialogTitle": "Submit your exam?",
+      "submitDialogDescription": "You have answered {answered} of {total} questions. Once submitted, you cannot change your answers.",
+      "submitDialogUnanswered": "{count, plural, =0 {All questions are answered.} one {# question is still unanswered.} other {# questions are still unanswered.}}",
+      "submitDialogConfirm": "Submit and see results",
+      "submitDialogCancel": "Keep working",
+      "loadingTitle": "Loading your exam",
+      "loadingDescription": "Preparing your questions and timer…",
+      "errorTitle": "We could not load this exam",
+      "errorDescription": "The exam session may be unavailable or the service could not be reached. Please try again.",
+      "notFoundTitle": "Exam session not found",
+      "notFoundDescription": "This exam session does not exist or the link is incorrect. Start a new examination to continue.",
+      "retry": "Try again",
+      "timeUpTitle": "Time is up",
+      "timeUpDescription": "The timer has ended for this exam. Submit your answers now to see your result.",
+      "timeUpSubmit": "Submit now",
+      "expiredTitle": "This exam has expired",
+      "expiredDescription": "The exam window closed before it could be submitted. Start a new examination to try again.",
+      "startNew": "Start a new exam",
+      "submitErrorTitle": "Could not submit your exam",
+      "submitErrorGeneric": "Your answers were not submitted. Check your connection and try again.",
+      "result": {
+        "eyebrow": "Exam result",
+        "title": "Your exam is complete",
+        "description": "Scores are calculated on the server from your submitted answers.",
+        "score": "Score",
+        "scoreValue": "{score} / {total}",
+        "percent": "Percentage",
+        "percentValue": "{percent}%",
+        "correct": "Correct answers",
+        "correctValue": "{correct} of {total}",
+        "timeSpent": "Time spent",
+        "timeValue": "{minutes} min {seconds} sec",
+        "reviewTitle": "Answer review",
+        "reviewDescription": "Compare your selections with the correct answers and read the explanations.",
+        "yourAnswer": "Your answer",
+        "correctAnswer": "Correct answer",
+        "unanswered": "Not answered",
+        "correctBadge": "Correct",
+        "incorrectBadge": "Incorrect",
+        "marksAwarded": "{count, plural, one {# mark awarded} other {# marks awarded}}",
+        "explanation": "Explanation",
+        "noExplanation": "No explanation was provided for this question.",
+        "tryAgain": "Create another exam",
+        "browseQuestionBank": "Browse question bank",
+        "questionLabel": "Question {number}"
+      }
+    }
+  },
+  "Footer": {
+    "description": "A modern learning workspace for practice questions, instant examinations, study materials, and steady progress.",
+    "columns": {
+      "explore": {
+        "title": "Explore",
+        "home": "Home",
+        "questionBank": "Question Bank",
+        "examinations": "Examinations"
+      },
+      "account": {
+        "title": "Account",
+        "login": "Login",
+        "register": "Sign Up"
+      }
+    },
+    "rights": "© SHUNNO. All rights reserved.",
+    "note": "Learn Smarter. Prepare Better. Achieve More."
   }
 }
