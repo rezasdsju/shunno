@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowUpRightIcon, BookOpenIcon, ClipboardCheckIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  BookOpenIcon,
+  ClipboardCheckIcon,
+  SparklesIcon,
+} from "lucide-react";
+import { useShunnoAi } from "@/components/ai/shunno-ai-provider";
 import { BrandLogo } from "@/components/shared/brand-logo";
 
 const EXPLORE_LINKS = [
@@ -18,6 +24,7 @@ const ACCOUNT_LINKS = [
 
 export function SiteFooter() {
   const t = useTranslations("Footer");
+  const { openAi } = useShunnoAi();
 
   return (
     <footer className="relative mt-auto overflow-hidden border-t border-border/60 bg-muted/20">
@@ -62,6 +69,19 @@ export function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => openAi()}
+                  className="group inline-flex cursor-pointer items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <SparklesIcon
+                    aria-hidden="true"
+                    className="size-3.5 text-primary"
+                  />
+                  {t("columns.explore.ai")}
+                </button>
+              </li>
             </ul>
           </nav>
 

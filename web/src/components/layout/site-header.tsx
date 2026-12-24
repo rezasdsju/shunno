@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRightIcon, MenuIcon } from "lucide-react";
+import { ArrowRightIcon, MenuIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
+import { useShunnoAi } from "@/components/ai/shunno-ai-provider";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { UserMenu } from "@/components/layout/user-menu";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -31,6 +32,7 @@ export function SiteHeader() {
   const language = useLocale();
   const [menuOpen, setMenuOpen] = useState(false);
   const { data: session, isPending } = authClient.useSession();
+  const { openAi } = useShunnoAi();
   const user = session?.user ?? null;
   const navigationItems = getNavigationItems(user);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -204,6 +206,25 @@ export function SiteHeader() {
                   </li>
                 );
               })}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => openAi()}
+                  className="group/nav relative inline-flex h-10 cursor-pointer items-center rounded-full px-3.5 text-[13.5px] font-medium text-muted-foreground outline-none transition-colors duration-200 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 scale-90 rounded-full bg-muted/70 opacity-0 transition-all duration-300 ease-out group-hover/nav:scale-100 group-hover/nav:opacity-100 group-focus-visible/nav:scale-100 group-focus-visible/nav:opacity-100"
+                  />
+                  <SparklesIcon
+                    aria-hidden="true"
+                    className="relative z-10 mr-1.5 size-3.5 text-primary"
+                  />
+                  <span className="relative z-10 whitespace-nowrap transition-transform duration-300 ease-out group-hover/nav:-translate-y-px">
+                    {t("items.ai")}
+                  </span>
+                </button>
+              </li>
             </ul>
           </div>
         </nav>

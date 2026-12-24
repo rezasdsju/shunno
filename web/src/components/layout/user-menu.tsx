@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDownIcon, LogOutIcon } from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { ChevronDownIcon, LogOutIcon, UserRoundIcon } from "lucide-react";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { getProfileRoute } from "@/lib/roles";
 import {
   Popover,
   PopoverDescription,
@@ -30,6 +33,7 @@ type UserMenuProps = {
     signOut?: string;
     role?: string;
     openMenu?: string;
+    profile?: string;
   };
 };
 
@@ -46,6 +50,7 @@ export function UserMenu({
   labels,
 }: UserMenuProps) {
   const [open, setOpen] = useState(false);
+  const tProfile = useTranslations("Profile");
 
   if (!user) {
     return null;
@@ -111,6 +116,14 @@ export function UserMenu({
                 </div>
               </div>
               <div className="my-1 h-px bg-border/70" />
+              <Link
+                href={getProfileRoute(user.role)}
+                onClick={() => setOpen(false)}
+                className="flex h-9 w-full items-center gap-2 rounded-xl px-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <UserRoundIcon aria-hidden="true" className="size-4 text-primary" />
+                {labels?.profile ?? tProfile("menuLabel")}
+              </Link>
               <Button
                 type="button"
                 variant="ghost"
