@@ -12,6 +12,8 @@ import type {
   PracticeAnswerReview,
   PracticeOptions,
   PracticeQuestionPage,
+  ProfileUpdateInput,
+  ProfileView,
   PublicChapter,
   PublicClass,
   PublicQuestion,
@@ -158,14 +160,18 @@ export async function fetchPublicQuestions(
   }
 }
 
-async function requestApiJson<T>(
-  path: string,
-  options: {
-    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-    body?: unknown;
-    signal?: AbortSignal;
-    timeoutMs?: number;
-  } = {},
+type RequestJsonOptions = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  formData?: FormData;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  credentials?: RequestCredentials;
+};
+
+async function requestJson<T>(
+  url: string,
+  options: RequestJsonOptions = {},
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutId = setTimeout(
@@ -182,21 +188,25 @@ async function requestApiJson<T>(
     });
   }
 
+  const hasJsonBody = options.formData === undefined && options.body !== undefined;
+
   try {
     let response: Response;
 
     try {
-      response = await fetch(`${getApiBaseUrl()}/api/v1${path}`, {
+      response = await fetch(url, {
         method: options.method ?? "GET",
         headers: {
           Accept: "application/json",
-          ...(options.body !== undefined
-            ? { "Content-Type": "application/json" }
-            : {}),
+          ...(hasJsonBody ? { "Content-Type": "application/json" } : {}),
         },
-        body:
-          options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        body: options.formData
+          ? options.formData
+          : hasJsonBody
+            ? JSON.stringify(options.body)
+            : undefined,
         cache: "no-store",
+        credentials: options.credentials,
         signal: controller.signal,
       });
     } catch (error) {
@@ -236,11 +246,25 @@ async function requestApiJson<T>(
   }
 }
 
+function requestApiJson<T>(
+  path: string,
+  options: Omit<RequestJsonOptions, "credentials"> = {},
+): Promise<T> {
+  return requestJson<T>(`${getApiBaseUrl()}/api/v1${path}`, options);
+}
+
+function requestSameOriginJson<T>(
+  path: string,
+  options: Omit<RequestJsonOptions, "credentials"> = {},
+): Promise<T> {
+  return requestJson<T>(path, { ...options, credentials: "same-origin" });
+}
+
 export async function fetchInstantExamOptions(options: {
   signal?: AbortSignal;
 } = {}): Promise<InstantExamOptions> {
-  const body = await requestApiJson<{ data: InstantExamOptions }>(
-    "/exams/instant/options",
+  const body = await requestSameOriginJson<{ data: InstantExamOptions }>(
+    "/api/exams/instant/options",
     { signal: options.signal },
   );
   return body.data;
@@ -250,8 +274,8 @@ export async function createInstantExam(
   input: CreateInstantExamInput,
   options: { signal?: AbortSignal } = {},
 ): Promise<InstantExamSession> {
-  const body = await requestApiJson<{ data: InstantExamSession }>(
-    "/exams/instant",
+  const body = await requestSameOriginJson<{ data: InstantExamSession }>(
+    "/api/exams/instant",
     { method: "POST", body: input, signal: options.signal },
   );
   return body.data;
@@ -261,8 +285,8 @@ export async function fetchInstantExamSession(
   sessionId: string,
   options: { signal?: AbortSignal } = {},
 ): Promise<InstantExamSession> {
-  const body = await requestApiJson<{ data: InstantExamSession }>(
-    `/exams/instant/${encodeURIComponent(sessionId)}`,
+  const body = await requestSameOriginJson<{ data: InstantExamSession }>(
+    `/api/exams/instant/${encodeURIComponent(sessionId)}`,
     { signal: options.signal },
   );
   return body.data;
@@ -273,8 +297,8 @@ export async function submitInstantExam(
   input: SubmitInstantExamInput,
   options: { signal?: AbortSignal } = {},
 ): Promise<InstantExamSession> {
-  const body = await requestApiJson<{ data: InstantExamSession }>(
-    `/exams/instant/${encodeURIComponent(sessionId)}/submit`,
+  const body = await requestSameOriginJson<{ data: InstantExamSession }>(
+    `/api/exams/instant/${encodeURIComponent(sessionId)}/submit`,
     { method: "POST", body: input, signal: options.signal },
   );
   return body.data;
@@ -384,8 +408,8 @@ export async function fetchInstantExamSuggestions(
   params: { classId?: string; limit?: number } = {},
   options: { signal?: AbortSignal } = {},
 ): Promise<InstantExamSuggestions> {
-  const body = await requestApiJson<{ data: InstantExamSuggestions }>(
-    `/exams/instant/suggestions${buildFilterQuery(params)}`,
+  const body = await requestSameOriginJson<{ data: InstantExamSuggestions }>(
+    `/api/exams/instant/suggestions${buildFilterQuery(params)}`,
     { signal: options.signal },
   );
   return body.data;
@@ -395,11 +419,60 @@ export async function chatWithShunnoAi(
   messages: AiChatMessage[],
   options: { signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<AiChatResult> {
-  const body = await requestApiJson<{ data: AiChatResult }>("/ai/chat", {
-    method: "POST",
-    body: { messages },
-    signal: options.signal,
-    timeoutMs: options.timeoutMs ?? 35_000,
-  });
+  const body = await requestSameOriginJson<{ data: AiChatResult }>(
+    "/api/ai/chat",
+    {
+      method: "POST",
+      body: { messages },
+      signal: options.signal,
+      timeoutMs: options.timeoutMs ?? 35_000,
+    },
+  );
   return body.data;
+}
+
+export async function fetchProfile(
+  options: { signal?: AbortSignal } = {},
+): Promise<ProfileView> {
+  const body = await requestSameOriginJson<{ data: ProfileView }>(
+    "/api/profile",
+    { signal: options.signal },
+  );
+  return body.data;
+}
+
+export async function saveProfile(
+  input: ProfileUpdateInput,
+  options: { signal?: AbortSignal } = {},
+): Promise<ProfileView> {
+  const body = await requestSameOriginJson<{ data: ProfileView }>(
+    "/api/profile",
+    { method: "PUT", body: input, signal: options.signal },
+  );
+  return body.data;
+}
+
+export async function uploadProfileImage(
+  file: File,
+  options: { signal?: AbortSignal } = {},
+): Promise<string> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const body = await requestSameOriginJson<{ data?: { url?: string } }>(
+    "/api/profile/image",
+    {
+      method: "POST",
+      formData,
+      signal: options.signal,
+      timeoutMs: 30_000,
+    },
+  );
+  const url = body.data?.url;
+  if (!url) {
+    throw new ApiError(
+      "INVALID_RESPONSE",
+      "The image upload did not return a usable image URL.",
+    );
+  }
+  return url;
 }

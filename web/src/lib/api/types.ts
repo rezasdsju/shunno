@@ -49,6 +49,85 @@ export type ApiErrorEnvelope = {
   };
 };
 
+export type PublicClass = {
+  id: string;
+  name: string;
+  code: string;
+  level: string;
+};
+
+export type PublicSubject = {
+  id: string;
+  name: string;
+  code: string;
+  classId: string;
+  className: string;
+  classCode: string;
+};
+
+export type PublicChapter = {
+  id: string;
+  name: string;
+  code: string;
+  classId: string;
+  className: string;
+  subjectId: string;
+  subjectName: string;
+};
+
+export type AdminQuestionStatus =
+  | "active"
+  | "inactive"
+  | "draft"
+  | "review"
+  | "published"
+  | "archived";
+
+export type AdminQuestion = PublicQuestion & {
+  correctIndexes: number[];
+  explanation: string;
+  status: AdminQuestionStatus;
+  code?: string;
+  tags: string[];
+  createdBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export type AdminQuestionInput = {
+  classId: string;
+  subjectId: string;
+  chapterId: string;
+  type: QuestionType;
+  question: string;
+  options: string[];
+  correctIndexes: number[];
+  explanation: string;
+  difficulty: Difficulty;
+  marks: number;
+  status?: AdminQuestionStatus;
+  code?: string;
+  tags?: string[];
+};
+
+export type AdminAcademicClass = PublicClass & {
+  status?: string;
+};
+
+export type AdminAcademicSubject = PublicSubject & {
+  status?: string;
+};
+
+export type AdminAcademicChapter = PublicChapter & {
+  status?: string;
+};
+
+export type AdminAcademics = {
+  classes: AdminAcademicClass[];
+  subjects: AdminAcademicSubject[];
+  chapters: AdminAcademicChapter[];
+};
+
 export type InstantExamScope =
   | { type: "subject"; subjectId: string }
   | { type: "chapters"; chapterIds: string[] };
@@ -70,6 +149,23 @@ export type InstantExamChapterOption = {
 export type InstantExamOptions = {
   subjects: InstantExamSubjectOption[];
   chapters: InstantExamChapterOption[];
+};
+
+export type InstantExamSuggestion = {
+  chapterId: string;
+  chapterName: string;
+  subjectId: string;
+  subjectName: string;
+  classId: string;
+  className: string;
+  questionCount: number;
+  recommendedCount: number;
+};
+
+export type InstantExamSuggestions = {
+  requestedClassId: string | null;
+  matchedClass: boolean;
+  suggestions: InstantExamSuggestion[];
 };
 
 export type InstantExamReviewAnswer = {
@@ -116,51 +212,6 @@ export type SubmitInstantExamInput = {
   }>;
 };
 
-export type PublicClass = {
-  id: string;
-  name: string;
-  code: string;
-  level: string;
-};
-
-export type PublicSubject = {
-  id: string;
-  name: string;
-  code: string;
-  classId: string;
-  className: string;
-  classCode: string;
-};
-
-export type PublicChapter = {
-  id: string;
-  name: string;
-  code: string;
-  classId: string;
-  className: string;
-  classCode: string;
-  subjectId: string;
-  subjectName: string;
-  subjectCode: string;
-};
-
-export type InstantExamSuggestion = {
-  chapterId: string;
-  chapterName: string;
-  subjectId: string;
-  subjectName: string;
-  classId: string;
-  className: string;
-  questionCount: number;
-  recommendedCount: number;
-};
-
-export type InstantExamSuggestions = {
-  requestedClassId: string | null;
-  matchedClass: boolean;
-  suggestions: InstantExamSuggestion[];
-};
-
 export type PracticeSubjectOption = {
   id: string;
   name: string;
@@ -204,64 +255,11 @@ export type PracticeAnswerReview = {
   explanation?: string;
 };
 
-export type QuestionStatus =
-  | "active"
-  | "inactive"
-  | "draft"
-  | "review"
-  | "published"
-  | "archived";
-
-export type AdminQuestion = PublicQuestion & {
-  correctIndexes: number[];
-  explanation: string;
-  status: QuestionStatus;
-  code?: string;
-  tags: string[];
-  createdBy?: string;
-  createdAt?: string;
-  updatedAt?: string;
-};
-
-export type AdminQuestionInput = {
-  classId: string;
-  subjectId: string;
-  chapterId: string;
-  type: QuestionType;
-  question: string;
-  options: string[];
-  correctIndexes: number[];
-  explanation: string;
-  difficulty?: Difficulty;
-  marks?: number;
-  status?: QuestionStatus;
-  code?: string;
-  tags?: string[];
-};
-
-export type AdminAcademicItem = {
-  id: string;
-  name: string;
-  code: string;
-  status?: string;
-  level?: string;
-  classId?: string;
-  className?: string;
-  classCode?: string;
-  subjectId?: string;
-  subjectName?: string;
-  subjectCode?: string;
-};
-
-export type AdminAcademics = {
-  classes: AdminAcademicItem[];
-  subjects: AdminAcademicItem[];
-  chapters: AdminAcademicItem[];
-};
+export type UserRole = "admin" | "student";
 
 export type ProfileView = {
   userId: string;
-  role: "admin" | "student";
+  role: UserRole;
   name: string;
   email: string;
   image: string | null;
