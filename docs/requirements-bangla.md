@@ -11,12 +11,12 @@
    - `/docs` Directory-এর সব Markdown Files।
    - Project-এর অন্যান্য Documentation ও প্রয়োজনীয় Files।
 3. Project-এর Architecture, Existing Code Structure, Database Models, API Endpoints এবং Validation Rules বুঝে তারপর Development শুরু করতে হবে।
-4. **`blueprint.md` কখনো পরিবর্তন করা যাবে না।** এটি শুধু পড়া ও Reference হিসেবে ব্যবহার করতে হবে।
+4. **`blueprint.md` and `requirements-bangla.md` কখনো পরিবর্তন করা যাবে না।** এটি শুধু পড়া ও Reference হিসেবে ব্যবহার করতে হবে।
 5. Project-এর Development Progress অনুযায়ী অন্যান্য Documentation আপডেট করতে হবে:
    - `AGENTS.md`
    - `README.md`
    - `development-progress.md`
-   - `/docs` Directory-এর সব Relevant Markdown Files (`blueprint.md` ছাড়া)।
+   - `/docs` Directory-এর সব Relevant Markdown Files (`blueprint.md` and `requirements-bangla.md` ছাড়া)।
 6. সবসময় Best Practices, Modern Architecture, Maintainable Code Structure এবং Appropriate Design Patterns অনুসরণ করতে হবে।
 7. কোনো অবস্থাতেই GitHub-এ Commit করা যাবে না।
 
@@ -389,7 +389,17 @@ Student Dashboard এবং Admin Dashboard উভয় জায়গায় Real No
 
 Implementation শেষে Admin ও Student উভয়ের Notification System Testing এবং Database Verification করো।
 
+
+
+
+
+
+## 20. Dashboard Search
+Verify that the existing Admin Dashboard Search works properly and fix any issues found. Implement Search Functionality in the Student Dashboard also, ensuring it works correctly.
+
+
 ----------------------------------------------------------------
+
 উপরে উল্লেখিত SHUNNO Project-এর সব Requirements পর্যালোচনা করে প্রতিটি Requirement কতটুকু সম্পন্ন হয়েছে, তা Percentage (%) সহ একটি Table-এ দেখাও।
 
 এরপর:
