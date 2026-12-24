@@ -1,14 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   ArrowLeftIcon,
   CheckCircle2Icon,
+  CircleAlertIcon,
   EyeIcon,
   PlusIcon,
+  RefreshCwIcon,
   SaveIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -30,67 +32,156 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  formatDateTime,
-  localized,
-} from "@/lib/admin/format";
-import { CURRENT_ADMIN } from "@/lib/admin/seed";
-import { getNodePath } from "@/lib/admin/selectors";
-import { useAdminStore } from "@/lib/admin/store";
+import { formatDateTime } from "@/lib/admin/format";
 import type {
+  AdminAcademics,
+  AdminQuestion,
+  AdminQuestionInput,
+  AdminQuestionStatus,
   Difficulty,
-  LocalizedText,
-  Question,
-  QuestionOption,
-  QuestionStatus,
   QuestionType,
-} from "@/lib/admin/types";
+} from "@/lib/api/types";
+import {
+  DashboardApiError,
+  createAdminQuestion,
+  fetchAdminAcademics,
+  fetchAdminQuestion,
+  updateAdminQuestion,
+} from "@/lib/dashboard-api";
 import { cn } from "@/lib/utils";
 
-const SUBJECT_KINDS = new Set(["subject", "bcs", "department", "admission", "job"]);
+const QUESTION_TYPES: QuestionType[] = [
+  "mcq",
+  "single_choice",
+  "multiple_choice",
+  "true_false",
+];
 
-type FormErrors = {
-  prompt?: string;
-  options?: string;
-  answer?: string;
-  taxonomy?: string;
+const OPTION_LETTERS = "ABCDEF";
+
+type OptionRule = {
+  fixedCount?: number;
+  minOptions: number;
+  maxOptions: number;
+  singleAnswer: boolean;
 };
 
-function makeOption(text: LocalizedText = { en: "", bn: "" }, correct = false): QuestionOption {
-  return {
-    id: `opt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-    text,
-    correct,
-  };
+function getOptionRule(type: QuestionType): OptionRule {
+  if (type === "true_false") {
+    return {
+      fixedCount: 2,
+      minOptions: 2,
+      maxOptions: 2,
+      singleAnswer: true,
+    };
+  }
+  if (type === "multiple_choice") {
+    return { minOptions: 2, maxOptions: 6, singleAnswer: false };
+  }
+  return { fixedCount: 4, minOptions: 4, maxOptions: 4, singleAnswer: true };
 }
 
-function createDefaultOptions(type: QuestionType): QuestionOption[] {
-  if (type === "true-false") {
-    return [
-      makeOption({ en: "True", bn: "সত্য" }, true),
-      makeOption({ en: "False", bn: "মিথ্যা" }, false),
-    ];
+type AnswerState = {
+  options: string[];
+  correctIndexes: number[];
+};
+
+type FormErrors = {
+  question?: string;
+  options?: string;
+  answer?: string;
+  explanation?: string;
+  marks?: string;
+  code?: string;
+  tags?: string;
+  taxonomy?: string;
+  form?: string;
+};
+
+type SaveTarget = "save" | "draft" | "publish";
+
+function createAnswerState(
+  type: QuestionType,
+  existing?: AdminQuestion,
+): AnswerState {
+  if (existing) {
+    return {
+      options:
+        existing.options.length > 0
+          ? [...existing.options]
+          : type === "true_false"
+            ? ["True", "False"]
+            : ["", "", "", ""],
+      correctIndexes: [...existing.correctIndexes],
+    };
   }
-  return [
-    makeOption({ en: "", bn: "" }, true),
-    makeOption({ en: "", bn: "" }, false),
-    makeOption({ en: "", bn: "" }, false),
-    makeOption({ en: "", bn: "" }, false),
-  ];
+  return {
+    options: type === "true_false" ? ["True", "False"] : ["", "", "", ""],
+    correctIndexes: [],
+  };
 }
 
 export function QuestionEditor({ questionId }: { questionId?: string }) {
   const t = useTranslations("Admin.questionEditor");
-  const { hydrated, questions } = useAdminStore();
-  const existing = questionId
-    ? questions.find((question) => question.id === questionId)
-    : undefined;
+  const tActions = useTranslations("Admin.actions");
+  const [academics, setAcademics] = useState<AdminAcademics | null>(null);
+  const [academicsFailed, setAcademicsFailed] = useState(false);
+  const [question, setQuestion] = useState<AdminQuestion | null>(null);
+  const [questionFailure, setQuestionFailure] = useState<
+    "error" | "not_found" | null
+  >(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  if (!hydrated) {
-    return <PageSkeleton />;
-  }
+  useEffect(() => {
+    let cancelled = false;
+    fetchAdminAcademics()
+      .then((result) => {
+        if (cancelled) return;
+        setAcademics(result);
+        setAcademicsFailed(false);
+      })
+      .catch(() => {
+        if (!cancelled) setAcademicsFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
-  if (questionId && !existing) {
+  useEffect(() => {
+    if (!questionId) {
+      return;
+    }
+    let cancelled = false;
+    fetchAdminQuestion(questionId)
+      .then((result) => {
+        if (cancelled) return;
+        setQuestion(result);
+        setQuestionFailure(null);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        if (
+          error instanceof DashboardApiError &&
+          (error.status === 404 || error.code === "NOT_FOUND")
+        ) {
+          setQuestionFailure("not_found");
+        } else {
+          setQuestionFailure("error");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [questionId, reloadKey]);
+
+  const retry = () => {
+    setAcademicsFailed(false);
+    setQuestionFailure(null);
+    setReloadKey((current) => current + 1);
+  };
+
+  if (questionId && questionFailure === "not_found" && !question) {
     return (
       <Panel title={t("notFoundTitle")}>
         <EmptyState
@@ -100,7 +191,11 @@ export function QuestionEditor({ questionId }: { questionId?: string }) {
           action={
             <Link
               href="/admin/questions"
-              className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5" })}
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "gap-1.5",
+              })}
             >
               <ArrowLeftIcon aria-hidden="true" />
               {t("back")}
@@ -111,271 +206,517 @@ export function QuestionEditor({ questionId }: { questionId?: string }) {
     );
   }
 
+  if (questionId && questionFailure === "error" && !question) {
+    return (
+      <Panel title={t("loadErrorTitle")}>
+        <EmptyState
+          icon={CircleAlertIcon}
+          title={t("loadErrorTitle")}
+          description={t("loadErrorDesc")}
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={retry}
+              >
+                <RefreshCwIcon aria-hidden="true" />
+                {tActions("retry")}
+              </Button>
+              <Link
+                href="/admin/questions"
+                className={buttonVariants({
+                  variant: "ghost",
+                  size: "sm",
+                  className: "gap-1.5",
+                })}
+              >
+                <ArrowLeftIcon aria-hidden="true" />
+                {t("back")}
+              </Link>
+            </div>
+          }
+        />
+      </Panel>
+    );
+  }
+
+  if (questionId && !question) {
+    return <PageSkeleton />;
+  }
+
+  if (!academics && academicsFailed) {
+    return (
+      <Panel title={t("academicsErrorTitle")}>
+        <EmptyState
+          icon={CircleAlertIcon}
+          title={t("academicsErrorTitle")}
+          description={t("academicsErrorDesc")}
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={retry}
+            >
+              <RefreshCwIcon aria-hidden="true" />
+              {tActions("retry")}
+            </Button>
+          }
+        />
+      </Panel>
+    );
+  }
+
+  if (!academics) {
+    return <PageSkeleton />;
+  }
+
+  if (
+    academics.classes.length === 0 ||
+    academics.subjects.length === 0 ||
+    academics.chapters.length === 0
+  ) {
+    return (
+      <Panel title={t("academicsEmptyTitle")}>
+        <EmptyState
+          icon={CircleAlertIcon}
+          title={t("academicsEmptyTitle")}
+          description={t("academicsEmptyDesc")}
+          action={
+            <Link
+              href="/admin/academics"
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "gap-1.5",
+              })}
+            >
+              {t("manageAcademics")}
+            </Link>
+          }
+        />
+      </Panel>
+    );
+  }
+
   return (
     <QuestionEditorForm
-      key={existing?.id ?? "new"}
-      existing={existing}
+      key={question?.id ?? "new"}
+      existing={question ?? undefined}
+      academics={academics}
+      onSaved={setQuestion}
     />
   );
 }
 
-function QuestionEditorForm({ existing }: { existing?: Question }) {
+function QuestionEditorForm({
+  existing,
+  academics,
+  onSaved,
+}: {
+  existing?: AdminQuestion;
+  academics: AdminAcademics;
+  onSaved: (question: AdminQuestion) => void;
+}) {
   const t = useTranslations("Admin.questionEditor");
   const tActions = useTranslations("Admin.actions");
   const tEnums = useTranslations("Admin.enums");
   const tCommon = useTranslations("Admin.common");
   const locale = useLocale();
   const router = useRouter();
-  const { questions, academicNodes, upsertQuestion } = useAdminStore();
 
-  const [type, setType] = useState<QuestionType>(existing?.type ?? "single");
-  const [prompt, setPrompt] = useState<LocalizedText>(
-    existing?.prompt ?? { en: "", bn: "" },
+  const [type, setType] = useState<QuestionType>(existing?.type ?? "mcq");
+  const [questionText, setQuestionText] = useState(existing?.question ?? "");
+  const [answer, setAnswer] = useState<AnswerState>(() =>
+    createAnswerState(existing?.type ?? "mcq", existing),
   );
-  const [options, setOptions] = useState<QuestionOption[]>(
-    existing?.options ?? createDefaultOptions("single"),
-  );
-  const [explanation, setExplanation] = useState<LocalizedText>(
-    existing?.explanation ?? { en: "", bn: "" },
-  );
+  const [explanation, setExplanation] = useState(existing?.explanation ?? "");
   const [difficulty, setDifficulty] = useState<Difficulty>(
     existing?.difficulty ?? "medium",
   );
-  const [marks, setMarks] = useState<number>(existing?.marks ?? 1);
+  const [marksInput, setMarksInput] = useState(
+    String(existing?.marks ?? 1),
+  );
   const [tags, setTags] = useState<string[]>(existing?.tags ?? []);
-  const [levelId, setLevelId] = useState(existing?.levelId ?? "");
   const [classId, setClassId] = useState(existing?.classId ?? "");
   const [subjectId, setSubjectId] = useState(existing?.subjectId ?? "");
   const [chapterId, setChapterId] = useState(existing?.chapterId ?? "");
-  const [topicId, setTopicId] = useState(existing?.topicId ?? "");
-  const [examCategoryId, setExamCategoryId] = useState(existing?.examCategoryId ?? "");
-  const [code, setCode] = useState(
-    existing?.code ??
-      `Q-${new Date().getFullYear()}-${String(questions.length + 1).padStart(3, "0")}`,
-  );
-  const [status] = useState<QuestionStatus>(existing?.status ?? "draft");
+  const [code, setCode] = useState(existing?.code ?? "");
   const [errors, setErrors] = useState<FormErrors>({});
+  const [saving, setSaving] = useState<SaveTarget | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
-  const levels = useMemo(
-    () => academicNodes.filter((node) => node.kind === "level"),
-    [academicNodes],
-  );
-  const classes = useMemo(
-    () =>
-      academicNodes.filter(
-        (node) =>
-          node.kind === "class" && (!levelId || node.parentId === levelId),
-      ),
-    [academicNodes, levelId],
-  );
+  const rule = getOptionRule(type);
+
+  const classes = useMemo(() => academics.classes, [academics.classes]);
   const subjects = useMemo(
-    () =>
-      academicNodes.filter(
-        (node) =>
-          SUBJECT_KINDS.has(node.kind) &&
-          (!levelId ||
-            getNodePath(academicNodes, node.id).some((item) => item.id === levelId)),
-      ),
-    [academicNodes, levelId],
+    () => academics.subjects.filter((subject) => subject.classId === classId),
+    [academics.subjects, classId],
   );
   const chapters = useMemo(
     () =>
-      academicNodes.filter(
-        (node) =>
-          node.kind === "chapter" &&
-          (!subjectId ||
-            getNodePath(academicNodes, node.id).some((item) => item.id === subjectId)),
-      ),
-    [academicNodes, subjectId],
+      academics.chapters.filter((chapter) => chapter.subjectId === subjectId),
+    [academics.chapters, subjectId],
   );
-  const topics = useMemo(
-    () =>
-      academicNodes.filter(
-        (node) => node.kind === "topic" && node.parentId === chapterId,
+
+  const clearError = (key: keyof FormErrors) => {
+    setErrors((current) =>
+      current[key] || current.form
+        ? { ...current, [key]: undefined, form: undefined }
+        : current,
+    );
+  };
+
+  const handleTypeChange = (nextType: QuestionType) => {
+    if (nextType === type) return;
+    setType(nextType);
+    setAnswer((current) => {
+      if (nextType === "true_false") {
+        return {
+          options: ["True", "False"],
+          correctIndexes: current.correctIndexes.slice(0, 1),
+        };
+      }
+      if (nextType === "multiple_choice") {
+        const options =
+          current.options.length >= 2 ? [...current.options] : ["", "", "", ""];
+        return {
+          options: options.slice(0, 6),
+          correctIndexes: current.correctIndexes.filter(
+            (index) => index < Math.min(options.length, 6),
+          ),
+        };
+      }
+      const options =
+        type === "true_false"
+          ? ["", "", "", ""]
+          : [...current.options.slice(0, 4)];
+      while (options.length < 4) {
+        options.push("");
+      }
+      const first =
+        current.correctIndexes.find((index) => index < options.length) ?? -1;
+      return {
+        options,
+        correctIndexes: first >= 0 ? [first] : [],
+      };
+    });
+    clearError("options");
+    clearError("answer");
+  };
+
+  const toggleCorrect = (index: number) => {
+    setAnswer((current) => {
+      if (rule.singleAnswer) {
+        return { ...current, correctIndexes: [index] };
+      }
+      const next = new Set(current.correctIndexes);
+      if (next.has(index)) {
+        if (next.size > 1) {
+          next.delete(index);
+        }
+      } else {
+        next.add(index);
+      }
+      return {
+        ...current,
+        correctIndexes: [...next].sort((a, b) => a - b),
+      };
+    });
+    clearError("answer");
+  };
+
+  const updateOption = (index: number, value: string) => {
+    setAnswer((current) => ({
+      ...current,
+      options: current.options.map((option, optionIndex) =>
+        optionIndex === index ? value : option,
       ),
-    [academicNodes, chapterId],
+    }));
+    clearError("options");
+  };
+
+  const addOption = () => {
+    if (answer.options.length >= rule.maxOptions) return;
+    setAnswer((current) => ({
+      ...current,
+      options: [...current.options, ""],
+    }));
+    clearError("options");
+  };
+
+  const removeOption = (index: number) => {
+    if (rule.fixedCount !== undefined || answer.options.length <= rule.minOptions) {
+      return;
+    }
+    setAnswer((current) => {
+      const options = current.options.filter(
+        (_, optionIndex) => optionIndex !== index,
+      );
+      const correctIndexes = current.correctIndexes
+        .filter((optionIndex) => optionIndex !== index)
+        .map((optionIndex) =>
+          optionIndex > index ? optionIndex - 1 : optionIndex,
+        );
+      return {
+        options,
+        correctIndexes:
+          correctIndexes.length > 0
+            ? correctIndexes
+            : options.length > 0
+              ? [0]
+              : [],
+      };
+    });
+    clearError("options");
+  };
+
+  const trimmedOptions = answer.options.map((option) => option.trim());
+  const uniqueOptions = new Set(
+    trimmedOptions.filter(Boolean).map((option) => option.toLowerCase()),
   );
-  const examCategories = useMemo(
-    () =>
-      academicNodes.filter((node) =>
-        ["admission", "job", "bcs"].includes(node.kind),
-      ),
-    [academicNodes],
-  );
+  const optionsReady =
+    trimmedOptions.length >= rule.minOptions &&
+    trimmedOptions.length <= rule.maxOptions &&
+    trimmedOptions.every(
+      (option) => option.length > 0 && option.length <= 500,
+    ) &&
+    uniqueOptions.size === trimmedOptions.length;
+  const answerReady =
+    optionsReady &&
+    answer.correctIndexes.length >= 1 &&
+    (rule.singleAnswer
+      ? answer.correctIndexes.length === 1
+      : answer.correctIndexes.length >= 1) &&
+    answer.correctIndexes.every(
+      (index) => index >= 0 && index < trimmedOptions.length,
+    );
+  const questionLength = questionText.trim().length;
+  const explanationLength = explanation.trim().length;
+  const parsedMarks = Number(marksInput);
+  const marksReady =
+    Number.isInteger(parsedMarks) && parsedMarks >= 1 && parsedMarks <= 100;
+  const taxonomyReady = Boolean(classId && subjectId && chapterId);
 
   const checklist = useMemo(
     () => [
       {
-        key: "bilingual",
-        label: t("checkPrompt"),
-        done:
-          prompt.en.trim().length > 0 &&
-          prompt.bn.trim().length > 0 &&
-          options.every((option) => option.text.en.trim() && option.text.bn.trim()),
+        key: "question",
+        label: t("checkQuestion"),
+        done: questionLength >= 5 && questionLength <= 3000,
       },
-      { key: "options", label: t("checkOptions"), done: options.length >= 2 },
+      {
+        key: "options",
+        label: t("checkOptions"),
+        done: optionsReady,
+      },
       {
         key: "answer",
         label: t("checkAnswer"),
-        done: options.some((option) => option.correct),
+        done: answerReady,
       },
       {
         key: "explanation",
         label: t("checkExplanation"),
-        done: explanation.en.trim().length > 0,
+        done: explanationLength >= 10 && explanationLength <= 5000,
       },
       {
         key: "taxonomy",
         label: t("checkTaxonomy"),
-        done: Boolean(levelId && subjectId),
+        done: taxonomyReady,
       },
     ],
-    [explanation.en, levelId, options, prompt.bn, prompt.en, subjectId, t],
+    [
+      answerReady,
+      explanationLength,
+      optionsReady,
+      questionLength,
+      t,
+      taxonomyReady,
+    ],
   );
   const completedChecks = checklist.filter((item) => item.done).length;
-  const readyToPublish = completedChecks === checklist.length;
+  const readyToPublish =
+    completedChecks === checklist.length &&
+    marksReady &&
+    code.trim().length <= 60 &&
+    tags.length <= 20;
 
-  const handleTypeChange = (next: QuestionType) => {
-    if (next === type) return;
-    setType(next);
-    setErrors((current) => ({ ...current, options: undefined, answer: undefined }));
-    if (next === "true-false") {
-      setOptions(createDefaultOptions("true-false"));
-    } else if (type === "true-false") {
-      setOptions(createDefaultOptions(next));
-    } else if (next === "single") {
-      setOptions((current) => {
-        const first = Math.max(
-          current.findIndex((option) => option.correct),
-          0,
-        );
-        return current.map((option, index) => ({
-          ...option,
-          correct: index === first,
-        }));
-      });
-    }
-  };
-
-  const toggleCorrect = (optionId: string) => {
-    setOptions((current) =>
-      current.map((option) => {
-        if (type === "multiple") {
-          return option.id === optionId
-            ? { ...option, correct: !option.correct }
-            : option;
-        }
-        return { ...option, correct: option.id === optionId };
-      }),
-    );
-    setErrors((current) => ({ ...current, answer: undefined }));
-  };
-
-  const updateOptionText = (
-    optionId: string,
-    language: keyof LocalizedText,
-    value: string,
-  ) => {
-    setOptions((current) =>
-      current.map((option) =>
-        option.id === optionId
-          ? { ...option, text: { ...option.text, [language]: value } }
-          : option,
-      ),
-    );
-  };
-
-  const addOption = () => {
-    setOptions((current) => [...current, makeOption()]);
-  };
-
-  const removeOption = (optionId: string) => {
-    if (options.length <= 2) return;
-    setOptions((current) => current.filter((option) => option.id !== optionId));
-  };
-
-  const validate = () => {
+  const validateForSubmit = (): AdminQuestionInput | null => {
     const nextErrors: FormErrors = {};
-    if (!prompt.en.trim()) {
-      nextErrors.prompt = t("validationPrompt");
+    const questionValue = questionText.trim();
+
+    if (questionValue.length < 5) {
+      nextErrors.question = t("validationQuestion");
+    } else if (questionValue.length > 3000) {
+      nextErrors.question = t("validationQuestionLength");
     }
-    if (
-      options.length < 2 ||
-      options.some((option) => !option.text.en.trim())
-    ) {
+
+    if (trimmedOptions.some((option) => option.length === 0)) {
       nextErrors.options = t("validationOptions");
+    } else if (trimmedOptions.some((option) => option.length > 500)) {
+      nextErrors.options = t("validationOptionLength");
+    } else if (uniqueOptions.size !== trimmedOptions.length) {
+      nextErrors.options = t("validationOptionsDistinct");
+    } else if (rule.fixedCount === 4 && trimmedOptions.length !== 4) {
+      nextErrors.options = t("validationFourOptions");
+    } else if (rule.fixedCount === 2 && trimmedOptions.length !== 2) {
+      nextErrors.options = t("validationTwoOptions");
+    } else if (
+      rule.fixedCount === undefined &&
+      (trimmedOptions.length < rule.minOptions ||
+        trimmedOptions.length > rule.maxOptions)
+    ) {
+      nextErrors.options = t("validationOptionsRange");
     }
-    if (!options.some((option) => option.correct)) {
+
+    const validCorrect = answer.correctIndexes.filter(
+      (index) => index >= 0 && index < trimmedOptions.length,
+    );
+    if (validCorrect.length === 0) {
       nextErrors.answer = t("validationAnswer");
+    } else if (rule.singleAnswer && validCorrect.length !== 1) {
+      nextErrors.answer = t("validationAnswerCount");
     }
-    if (!levelId || !subjectId) {
-      nextErrors.taxonomy = t("validationTaxonomy");
-    }
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
-  };
 
-  const save = (targetStatus: QuestionStatus) => {
-    if (!validate()) {
-      return;
+    const explanationValue = explanation.trim();
+    if (explanationValue.length < 10) {
+      nextErrors.explanation = t("validationExplanation");
+    } else if (explanationValue.length > 5000) {
+      nextErrors.explanation = t("validationExplanationLength");
     }
-    const now = new Date().toISOString();
-    let finalOptions = options.map((option) => ({
-      ...option,
-      text: {
-        en: option.text.en.trim(),
-        bn: option.text.bn.trim(),
-      },
-    }));
-    if (type === "single" || type === "true-false") {
-      const correctIndex = Math.max(
-        finalOptions.findIndex((option) => option.correct),
-        0,
-      );
-      finalOptions = finalOptions.map((option, index) => ({
-        ...option,
-        correct: index === correctIndex,
-      }));
+
+    if (!marksReady) {
+      nextErrors.marks = t("validationMarks");
     }
-    const id = existing?.id ?? `q-${Date.now().toString(36)}`;
-    const nextQuestion: Question = {
-      id,
-      code: code.trim() || `Q-${Date.now().toString(36).toUpperCase()}`,
-      type,
-      prompt: { en: prompt.en.trim(), bn: prompt.bn.trim() },
-      options: finalOptions,
-      explanation: { en: explanation.en.trim(), bn: explanation.bn.trim() },
-      difficulty,
-      marks: Number.isFinite(marks) && marks > 0 ? marks : 1,
-      tags,
-      status: targetStatus,
-      levelId,
-      classId: classId || undefined,
-      groupId: existing?.groupId,
+
+    const codeValue = code.trim();
+    if (codeValue.length > 60) {
+      nextErrors.code = t("validationCode");
+    }
+
+    if (tags.length > 20 || tags.some((tag) => tag.length > 40)) {
+      nextErrors.tags = t("validationTags");
+    }
+
+    if (!classId) {
+      nextErrors.taxonomy = t("validationClass");
+    } else if (!subjectId) {
+      nextErrors.taxonomy = t("validationSubject");
+    } else if (!chapterId) {
+      nextErrors.taxonomy = t("validationChapter");
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return null;
+    }
+
+    return {
+      classId,
       subjectId,
-      chapterId: chapterId || undefined,
-      topicId: topicId || undefined,
-      examCategoryId: examCategoryId || undefined,
-      author: existing?.author ?? CURRENT_ADMIN.name,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-      stats: existing?.stats ?? { attempts: 0, correctRate: 0 },
+      chapterId,
+      type,
+      question: questionValue,
+      options: trimmedOptions,
+      correctIndexes: [...validCorrect].sort((a, b) => a - b),
+      explanation: explanationValue,
+      difficulty,
+      marks: parsedMarks,
+      ...(codeValue ? { code: codeValue } : {}),
+      tags,
     };
-    upsertQuestion(nextQuestion);
-    if (targetStatus === "published") {
-      toast.success(t("publishSuccess"), { description: t("publishSuccessHint") });
-    } else {
-      toast.success(t("saveSuccess"), { description: t("saveSuccessHint") });
-    }
-    if (!existing) {
-      router.replace(`/admin/questions/${id}`);
-    } else {
-      setErrors({});
+  };
+
+  const save = async (target: SaveTarget) => {
+    if (saving) return;
+    const input = validateForSubmit();
+    if (!input) return;
+
+    const nextStatus: AdminQuestionStatus =
+      target === "publish"
+        ? "published"
+        : target === "draft"
+          ? "draft"
+          : (existing?.status ?? "draft");
+
+    setSaving(target);
+    setErrors((current) => ({ ...current, form: undefined }));
+
+    try {
+      const payload: AdminQuestionInput = { ...input, status: nextStatus };
+      const saved = existing
+        ? await updateAdminQuestion(existing.id, payload)
+        : await createAdminQuestion(payload);
+
+      if (target === "publish") {
+        toast.success(t("publishSuccess"), {
+          description: t("publishSuccessHint"),
+        });
+      } else {
+        toast.success(t("saveSuccess"), {
+          description: t("saveSuccessHint"),
+        });
+      }
+
+      if (existing) {
+        onSaved(saved);
+      } else {
+        router.replace(`/admin/questions/${saved.id}`);
+      }
+    } catch (error) {
+      if (error instanceof DashboardApiError) {
+        const fieldErrors: FormErrors = {};
+        for (const detail of error.details ?? []) {
+          const path = detail.path.split(".")[0];
+          if (path === "question") fieldErrors.question = detail.message;
+          else if (path === "options") fieldErrors.options = detail.message;
+          else if (path === "correctIndexes") fieldErrors.answer = detail.message;
+          else if (path === "explanation")
+            fieldErrors.explanation = detail.message;
+          else if (path === "marks") fieldErrors.marks = detail.message;
+          else if (path === "code") fieldErrors.code = detail.message;
+          else if (path === "tags") fieldErrors.tags = detail.message;
+          else if (
+            path === "classId" ||
+            path === "subjectId" ||
+            path === "chapterId"
+          ) {
+            fieldErrors.taxonomy = detail.message;
+          }
+        }
+        const message =
+          error.code === "DUPLICATE_QUESTION"
+            ? t("validationDuplicate")
+            : error.message || t("validationGeneric");
+        setErrors((current) => ({
+          ...current,
+          ...fieldErrors,
+          form: message,
+        }));
+        toast.error(t("saveError"), { description: message });
+      } else {
+        const message = t("validationGeneric");
+        setErrors((current) => ({ ...current, form: message }));
+        toast.error(t("saveError"), { description: message });
+      }
+    } finally {
+      setSaving(null);
     }
   };
 
-  const correctAnswers = options.filter((option) => option.correct);
+  const selectedClassName =
+    classes.find((item) => item.id === classId)?.name ?? "—";
+  const selectedSubjectName =
+    subjects.find((item) => item.id === subjectId)?.name ?? "—";
+  const selectedChapterName =
+    chapters.find((item) => item.id === chapterId)?.name ?? "—";
+  const currentStatus: AdminQuestionStatus = existing?.status ?? "draft";
+  const correctAnswers = answer.options.filter((_, index) =>
+    answer.correctIndexes.includes(index),
+  );
 
   return (
     <div className="space-y-5">
@@ -404,174 +745,179 @@ function QuestionEditorForm({ existing }: { existing?: Question }) {
               <EyeIcon aria-hidden="true" />
               {t("preview")}
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5"
-              onClick={() => save("draft")}
-            >
-              <SaveIcon aria-hidden="true" />
-              {t("saveDraft")}
-            </Button>
-            <Button
-              size="sm"
-              className="h-9 gap-1.5"
-              onClick={() => save("published")}
-            >
-              <CheckCircle2Icon aria-hidden="true" />
-              {t("publish")}
-            </Button>
+            {existing ? (
+              <Button
+                variant={existing.status === "published" ? "default" : "outline"}
+                size="sm"
+                className="h-9 gap-1.5"
+                disabled={Boolean(saving)}
+                onClick={() => void save("save")}
+              >
+                <SaveIcon
+                  aria-hidden="true"
+                  className={saving === "save" ? "animate-pulse" : undefined}
+                />
+                {saving === "save" ? t("saving") : t("saveChanges")}
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 gap-1.5"
+                disabled={Boolean(saving)}
+                onClick={() => void save("draft")}
+              >
+                <SaveIcon
+                  aria-hidden="true"
+                  className={saving === "draft" ? "animate-pulse" : undefined}
+                />
+                {saving === "draft" ? t("saving") : t("saveDraft")}
+              </Button>
+            )}
+            {!existing || existing.status !== "published" ? (
+              <Button
+                size="sm"
+                className="h-9 gap-1.5"
+                disabled={Boolean(saving)}
+                onClick={() => void save("publish")}
+              >
+                <CheckCircle2Icon aria-hidden="true" />
+                {saving === "publish" ? t("saving") : t("publish")}
+              </Button>
+            ) : null}
           </>
         }
       />
+
+      {errors.form ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/[0.06] px-3 py-2.5 text-xs text-destructive"
+        >
+          <CircleAlertIcon
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0"
+          />
+          <p className="leading-relaxed">{errors.form}</p>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <Panel title={t("detailsTitle")} description={t("detailsDesc")}>
             <div className="space-y-4">
-              <Field label={t("typeLabel")}>
+              <Field label={t("typeLabel")} hint={t("typeHelp")}>
                 <SegmentedControl<QuestionType>
                   value={type}
                   onChange={handleTypeChange}
                   ariaLabel={t("typeLabel")}
-                  options={[
-                    { value: "single", label: tEnums("questionType.single") },
-                    { value: "multiple", label: tEnums("questionType.multiple") },
-                    { value: "true-false", label: tEnums("questionType.true-false") },
-                  ]}
+                  options={QUESTION_TYPES.map((item) => ({
+                    value: item,
+                    label: tEnums(`questionType.${item}`),
+                  }))}
                 />
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  {t("typeHelp")}
-                </p>
               </Field>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field
-                  label={t("promptEn")}
-                  htmlFor="question-prompt-en"
-                  required
-                  error={errors.prompt}
-                >
-                  <Textarea
-                    id="question-prompt-en"
-                    value={prompt.en}
-                    onChange={(event) => {
-                      setPrompt((current) => ({ ...current, en: event.target.value }));
-                      setErrors((current) => ({ ...current, prompt: undefined }));
-                    }}
-                    placeholder={t("promptPlaceholderEn")}
-                    rows={4}
-                    aria-invalid={Boolean(errors.prompt)}
-                  />
-                </Field>
-                <Field label={t("promptBn")} htmlFor="question-prompt-bn">
-                  <Textarea
-                    id="question-prompt-bn"
-                    value={prompt.bn}
-                    onChange={(event) =>
-                      setPrompt((current) => ({ ...current, bn: event.target.value }))
-                    }
-                    placeholder={t("promptPlaceholderBn")}
-                    rows={4}
-                  />
-                </Field>
-              </div>
+              <Field
+                label={t("questionLabel")}
+                htmlFor="question-text"
+                required
+                error={errors.question}
+                hint={t("questionHint")}
+              >
+                <Textarea
+                  id="question-text"
+                  value={questionText}
+                  onChange={(event) => {
+                    setQuestionText(event.target.value);
+                    clearError("question");
+                  }}
+                  placeholder={t("questionPlaceholder")}
+                  rows={5}
+                  maxLength={3000}
+                  aria-invalid={Boolean(errors.question)}
+                />
+              </Field>
+              <p className="-mt-2 text-right text-[11px] text-muted-foreground tabular-nums">
+                {questionText.trim().length}/3000
+              </p>
             </div>
           </Panel>
 
           <Panel title={t("optionsTitle")} description={t("optionsDesc")}>
             <div className="space-y-3">
               <p className="text-[11px] text-muted-foreground">
-                {type === "multiple" ? t("correctAnswers") : t("correctAnswer")}
+                {rule.singleAnswer ? t("correctAnswer") : t("correctAnswers")}
                 {" · "}
                 {t("optionCorrectHint")}
               </p>
               <ul className="space-y-2.5">
-                {options.map((option, index) => (
-                  <li
-                    key={option.id}
-                    className={cn(
-                      "rounded-xl border p-3 transition-colors",
-                      option.correct
-                        ? "border-emerald-500/40 bg-emerald-500/[0.05]"
-                        : "border-border/70 bg-background/50",
-                    )}
-                  >
-                    {type === "true-false" ? (
-                      <div className="flex items-center justify-between gap-3">
+                {answer.options.map((option, index) => {
+                  const correct = answer.correctIndexes.includes(index);
+                  return (
+                    <li
+                      key={index}
+                      className={cn(
+                        "rounded-xl border p-3 transition-colors",
+                        correct
+                          ? "border-emerald-500/40 bg-emerald-500/[0.05]"
+                          : "border-border/70 bg-background/50",
+                      )}
+                    >
+                      <div className="flex items-center gap-2.5">
                         <button
                           type="button"
-                          aria-pressed={option.correct}
-                          onClick={() => toggleCorrect(option.id)}
-                          className="flex flex-1 items-center gap-2.5 text-left text-sm font-medium outline-none focus-visible:underline"
-                        >
-                          <span
-                            className={cn(
-                              "inline-flex size-5 shrink-0 items-center justify-center rounded-full border",
-                              option.correct
-                                ? "border-emerald-500 bg-emerald-500 text-white"
-                                : "border-border bg-background text-transparent",
-                            )}
-                          >
-                            <CheckCircle2Icon aria-hidden="true" className="size-3.5" />
-                          </span>
-                          {index === 0 ? t("trueLabel") : t("falseLabel")}
-                        </button>
-                        {option.correct ? (
-                          <span className="text-[10px] font-semibold tracking-wide text-emerald-700 uppercase dark:text-emerald-300">
-                            {t("correctAnswer")}
-                          </span>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start">
-                        <button
-                          type="button"
-                          aria-pressed={option.correct}
-                          aria-label={`${t("correctAnswer")} ${index + 1}`}
-                          onClick={() => toggleCorrect(option.id)}
+                          aria-pressed={correct}
+                          aria-label={`${t("correctAnswer")} ${OPTION_LETTERS[index] ?? index + 1}`}
+                          onClick={() => toggleCorrect(index)}
                           className={cn(
-                            "mt-1 inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                            type === "multiple" ? "rounded-md" : "rounded-full",
-                            option.correct
+                            "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            rule.singleAnswer ? "rounded-full" : "rounded-md",
+                            correct
                               ? "border-emerald-500 bg-emerald-500 text-white"
                               : "border-border bg-background text-transparent hover:border-emerald-500/50",
                           )}
                         >
-                          <CheckCircle2Icon aria-hidden="true" className="size-3.5" />
+                          <CheckCircle2Icon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
                         </button>
-                        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
-                          <Input
-                            value={option.text.en}
-                            onChange={(event) =>
-                              updateOptionText(option.id, "en", event.target.value)
-                            }
-                            placeholder={t("optionPlaceholder")}
-                            aria-label={`${t("optionPlaceholder")} ${index + 1} (EN)`}
-                          />
-                          <Input
-                            value={option.text.bn}
-                            onChange={(event) =>
-                              updateOptionText(option.id, "bn", event.target.value)
-                            }
-                            placeholder={t("optionPlaceholderBn")}
-                            aria-label={`${t("optionPlaceholder")} ${index + 1} (BN)`}
-                          />
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t("removeOption")}
-                          disabled={options.length <= 2}
-                          onClick={() => removeOption(option.id)}
-                          className="shrink-0 text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2Icon aria-hidden="true" />
-                        </Button>
+                        <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
+                          {OPTION_LETTERS[index] ?? index + 1}
+                        </span>
+                        <Input
+                          value={option}
+                          onChange={(event) =>
+                            updateOption(index, event.target.value)
+                          }
+                          placeholder={t("optionPlaceholder")}
+                          aria-label={`${t("optionPlaceholder")} ${OPTION_LETTERS[index] ?? index + 1}`}
+                          maxLength={500}
+                          aria-invalid={Boolean(errors.options)}
+                          className="min-w-0 flex-1"
+                        />
+                        {correct ? (
+                          <span className="hidden shrink-0 text-[10px] font-semibold tracking-wide text-emerald-700 uppercase sm:inline dark:text-emerald-300">
+                            {t("correctAnswer")}
+                          </span>
+                        ) : null}
+                        {rule.fixedCount === undefined ? (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t("removeOption")}
+                            disabled={answer.options.length <= rule.minOptions}
+                            onClick={() => removeOption(index)}
+                            className="shrink-0 text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2Icon aria-hidden="true" />
+                          </Button>
+                        ) : null}
                       </div>
-                    )}
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
 
               {errors.options ? (
@@ -581,180 +927,193 @@ function QuestionEditorForm({ existing }: { existing?: Question }) {
                 <p className="text-xs text-destructive">{errors.answer}</p>
               ) : null}
 
-              {type !== "true-false" ? (
+              {rule.fixedCount === undefined ? (
                 <div className="flex flex-wrap items-center gap-3">
-                  <Button variant="outline" size="sm" className="gap-1.5" onClick={addOption}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    disabled={answer.options.length >= rule.maxOptions}
+                    onClick={addOption}
+                  >
                     <PlusIcon aria-hidden="true" />
                     {t("addOption")}
                   </Button>
                   <span className="text-[11px] text-muted-foreground">
-                    {t("minimumOptions")}
+                    {t("optionsRangeHint", {
+                      min: rule.minOptions,
+                      max: rule.maxOptions,
+                    })}
                   </span>
                 </div>
-              ) : null}
+              ) : rule.fixedCount === 4 ? (
+                <p className="text-[11px] text-muted-foreground">
+                  {t("fourOptionsHint")}
+                </p>
+              ) : (
+                <p className="text-[11px] text-muted-foreground">
+                  {t("twoOptionsHint")}
+                </p>
+              )}
             </div>
           </Panel>
 
-          <Panel title={t("explanationTitle")} description={t("explanationDesc")}>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label={t("promptEn")} htmlFor="question-explanation-en">
-                <Textarea
-                  id="question-explanation-en"
-                  value={explanation.en}
-                  onChange={(event) =>
-                    setExplanation((current) => ({ ...current, en: event.target.value }))
-                  }
-                  placeholder={t("explanationPlaceholderEn")}
-                  rows={3}
-                />
-              </Field>
-              <Field label={t("promptBn")} htmlFor="question-explanation-bn">
-                <Textarea
-                  id="question-explanation-bn"
-                  value={explanation.bn}
-                  onChange={(event) =>
-                    setExplanation((current) => ({ ...current, bn: event.target.value }))
-                  }
-                  placeholder={t("explanationPlaceholderBn")}
-                  rows={3}
-                />
-              </Field>
-            </div>
+          <Panel
+            title={t("explanationTitle")}
+            description={t("explanationDesc")}
+          >
+            <Field
+              label={t("explanationLabel")}
+              htmlFor="question-explanation"
+              required
+              error={errors.explanation}
+              hint={t("explanationHint")}
+            >
+              <Textarea
+                id="question-explanation"
+                value={explanation}
+                onChange={(event) => {
+                  setExplanation(event.target.value);
+                  clearError("explanation");
+                }}
+                placeholder={t("explanationPlaceholder")}
+                rows={4}
+                maxLength={5000}
+                aria-invalid={Boolean(errors.explanation)}
+              />
+            </Field>
+            <p className="mt-1.5 text-right text-[11px] text-muted-foreground tabular-nums">
+              {explanationLength}/5000
+            </p>
           </Panel>
         </div>
 
         <div className="space-y-4">
-          <Panel title={t("organizationTitle")} description={t("organizationDesc")}>
+          <Panel
+            title={t("organizationTitle")}
+            description={t("organizationDesc")}
+          >
             <div className="space-y-3.5">
-              <Field label={t("levelLabel")} htmlFor="question-level" required>
-                <FilterSelect
-                  value={levelId}
-                  onChange={(value) => {
-                    setLevelId(value);
-                    setClassId("");
-                    setSubjectId("");
-                    setChapterId("");
-                    setTopicId("");
-                    setErrors((current) => ({ ...current, taxonomy: undefined }));
-                  }}
-                  options={[
-                    { value: "", label: t("selectLevel") },
-                    ...levels.map((node) => ({
-                      value: node.id,
-                      label: localized(node.name, locale),
-                    })),
-                  ]}
-                  ariaLabel={t("levelLabel")}
-                  className="w-full"
-                />
-              </Field>
-              <Field label={t("classLabel")} htmlFor="question-class">
+              <Field label={t("classLabel")} htmlFor="question-class" required>
                 <FilterSelect
                   value={classId}
-                  onChange={setClassId}
+                  onChange={(value) => {
+                    setClassId(value);
+                    setSubjectId("");
+                    setChapterId("");
+                    clearError("taxonomy");
+                  }}
                   options={[
-                    { value: "", label: t("noClass") },
-                    ...classes.map((node) => ({
-                      value: node.id,
-                      label: localized(node.name, locale),
+                    { value: "", label: t("selectClass") },
+                    ...classes.map((item) => ({
+                      value: item.id,
+                      label: item.name,
                     })),
                   ]}
                   ariaLabel={t("classLabel")}
                   className="w-full"
                 />
               </Field>
-              <Field label={t("subjectLabel")} htmlFor="question-subject" required>
+              <Field
+                label={t("subjectLabel")}
+                htmlFor="question-subject"
+                required
+              >
                 <FilterSelect
                   value={subjectId}
                   onChange={(value) => {
                     setSubjectId(value);
                     setChapterId("");
-                    setTopicId("");
-                    setErrors((current) => ({ ...current, taxonomy: undefined }));
+                    clearError("taxonomy");
                   }}
                   options={[
-                    { value: "", label: t("selectSubject") },
-                    ...subjects.map((node) => ({
-                      value: node.id,
-                      label: localized(node.name, locale),
+                    {
+                      value: "",
+                      label: classId
+                        ? t("selectSubject")
+                        : t("selectClassFirst"),
+                    },
+                    ...subjects.map((item) => ({
+                      value: item.id,
+                      label: item.name,
                     })),
                   ]}
                   ariaLabel={t("subjectLabel")}
                   className="w-full"
                 />
               </Field>
-              <Field label={t("chapterLabel")} htmlFor="question-chapter">
+              <Field
+                label={t("chapterLabel")}
+                htmlFor="question-chapter"
+                required
+              >
                 <FilterSelect
                   value={chapterId}
                   onChange={(value) => {
                     setChapterId(value);
-                    setTopicId("");
+                    clearError("taxonomy");
                   }}
                   options={[
-                    { value: "", label: t("noChapter") },
-                    ...chapters.map((node) => ({
-                      value: node.id,
-                      label: localized(node.name, locale),
+                    {
+                      value: "",
+                      label: subjectId
+                        ? t("selectChapter")
+                        : t("selectSubjectFirst"),
+                    },
+                    ...chapters.map((item) => ({
+                      value: item.id,
+                      label: item.name,
                     })),
                   ]}
                   ariaLabel={t("chapterLabel")}
                   className="w-full"
                 />
               </Field>
-              <Field label={t("topicLabel")} htmlFor="question-topic">
-                <FilterSelect
-                  value={topicId}
-                  onChange={setTopicId}
-                  options={[
-                    { value: "", label: t("noTopic") },
-                    ...topics.map((node) => ({
-                      value: node.id,
-                      label: localized(node.name, locale),
-                    })),
-                  ]}
-                  ariaLabel={t("topicLabel")}
-                  className="w-full"
-                />
-              </Field>
-              <Field label={t("examCategoryLabel")} htmlFor="question-category">
-                <FilterSelect
-                  value={examCategoryId}
-                  onChange={setExamCategoryId}
-                  options={[
-                    { value: "", label: t("noCategory") },
-                    ...examCategories.map((node) => ({
-                      value: node.id,
-                      label: localized(node.name, locale),
-                    })),
-                  ]}
-                  ariaLabel={t("examCategoryLabel")}
-                  className="w-full"
-                />
-              </Field>
               {errors.taxonomy ? (
                 <p className="text-xs text-destructive">{errors.taxonomy}</p>
               ) : null}
+              <p className="rounded-lg bg-muted/40 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                {t("organizationHint")}
+              </p>
             </div>
           </Panel>
 
           <Panel>
             <div className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
-                <Field label={t("marksLabel")} htmlFor="question-marks">
+                <Field
+                  label={t("marksLabel")}
+                  htmlFor="question-marks"
+                  error={errors.marks}
+                >
                   <Input
                     id="question-marks"
                     type="number"
                     min={1}
                     max={100}
-                    value={marks}
-                    onChange={(event) => setMarks(Number(event.target.value))}
+                    step={1}
+                    value={marksInput}
+                    onChange={(event) => {
+                      setMarksInput(event.target.value);
+                      clearError("marks");
+                    }}
+                    aria-invalid={Boolean(errors.marks)}
                   />
                 </Field>
-                <Field label={t("codeLabel")} htmlFor="question-code">
+                <Field
+                  label={t("codeLabel")}
+                  htmlFor="question-code"
+                  error={errors.code}
+                >
                   <Input
                     id="question-code"
                     value={code}
-                    onChange={(event) => setCode(event.target.value)}
+                    onChange={(event) => {
+                      setCode(event.target.value);
+                      clearError("code");
+                    }}
+                    placeholder={t("codePlaceholder")}
+                    maxLength={60}
                     spellCheck={false}
                   />
                 </Field>
@@ -771,10 +1130,22 @@ function QuestionEditorForm({ existing }: { existing?: Question }) {
                   ]}
                 />
               </Field>
-              <Field label={t("tagsLabel")}>
+              <Field
+                label={t("tagsLabel")}
+                hint={t("tagsHint")}
+                error={errors.tags}
+              >
                 <TagInput
                   value={tags}
-                  onChange={setTags}
+                  onChange={(nextTags) => {
+                    setTags(
+                      nextTags
+                        .map((tag) => tag.trim().slice(0, 40))
+                        .filter(Boolean)
+                        .slice(0, 20),
+                    );
+                    clearError("tags");
+                  }}
                   placeholder={t("tagsPlaceholder")}
                   addLabel={t("tagsLabel")}
                 />
@@ -787,28 +1158,30 @@ function QuestionEditorForm({ existing }: { existing?: Question }) {
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">{t("statusLabel")}</dt>
                 <dd>
-                  <StatusBadge status={status} group="questionStatus" />
+                  <StatusBadge status={currentStatus} group="questionStatus" />
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted-foreground">{t("authorLabel")}</dt>
-                <dd className="text-right font-medium">{existing?.author ?? CURRENT_ADMIN.name}</dd>
+                <dd className="max-w-[190px] truncate text-right font-mono text-[11px] font-medium">
+                  {existing?.createdBy ?? "—"}
+                </dd>
               </div>
-              {existing ? (
-                <>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-muted-foreground">{t("createdLabel")}</dt>
-                    <dd className="text-right font-medium">
-                      {formatDateTime(existing.createdAt, locale)}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-muted-foreground">{t("updatedLabel")}</dt>
-                    <dd className="text-right font-medium">
-                      {formatDateTime(existing.updatedAt, locale)}
-                    </dd>
-                  </div>
-                </>
+              {existing?.createdAt ? (
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">{t("createdLabel")}</dt>
+                  <dd className="text-right font-medium">
+                    {formatDateTime(existing.createdAt, locale)}
+                  </dd>
+                </div>
+              ) : null}
+              {existing?.updatedAt ? (
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-muted-foreground">{t("updatedLabel")}</dt>
+                  <dd className="text-right font-medium">
+                    {formatDateTime(existing.updatedAt, locale)}
+                  </dd>
+                </div>
               ) : null}
             </dl>
           </Panel>
@@ -817,7 +1190,9 @@ function QuestionEditorForm({ existing }: { existing?: Question }) {
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/25 px-3 py-2.5">
                 <div>
-                  <p className="text-[11px] text-muted-foreground">{t("qualityScore")}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {t("qualityScore")}
+                  </p>
                   <p className="text-sm font-semibold">
                     {readyToPublish ? t("excellent") : t("needsWork")}
                   </p>
@@ -825,7 +1200,9 @@ function QuestionEditorForm({ existing }: { existing?: Question }) {
                 <span
                   className={cn(
                     "text-lg font-semibold tabular-nums",
-                    readyToPublish ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400",
+                    readyToPublish
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-amber-600 dark:text-amber-400",
                   )}
                 >
                   {completedChecks}/{checklist.length}
@@ -849,7 +1226,11 @@ function QuestionEditorForm({ existing }: { existing?: Question }) {
                         <span className="size-1 rounded-full bg-current" />
                       )}
                     </span>
-                    <span className={item.done ? "text-foreground" : "text-muted-foreground"}>
+                    <span
+                      className={
+                        item.done ? "text-foreground" : "text-muted-foreground"
+                      }
+                    >
                       {item.label}
                     </span>
                   </li>
@@ -875,60 +1256,71 @@ function QuestionEditorForm({ existing }: { existing?: Question }) {
                 {tEnums(`questionType.${type}`)}
               </span>
               <span className="text-[11px] text-muted-foreground">
-                {marks} {tCommon("marks").toLowerCase()} · {tEnums(`difficulty.${difficulty}`)}
+                {marksInput || "0"} {tCommon("marks").toLowerCase()} ·{" "}
+                {tEnums(`difficulty.${difficulty}`)}
               </span>
             </div>
             <div className="rounded-xl border border-border/70 bg-muted/25 p-4">
               <p className="text-sm leading-relaxed font-medium">
-                {prompt.en.trim() || t("promptPlaceholderEn")}
+                {questionText.trim() || t("questionPlaceholder")}
               </p>
-              {prompt.bn.trim() ? (
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {prompt.bn}
-                </p>
-              ) : null}
             </div>
             <ul className="space-y-2">
-              {options.map((option, index) => (
-                <li
-                  key={option.id}
-                  className="flex items-start gap-2.5 rounded-lg border border-border/70 px-3 py-2 text-sm"
-                >
-                  <span
+              {answer.options.map((option, index) => {
+                const correct = answer.correctIndexes.includes(index);
+                return (
+                  <li
+                    key={index}
                     className={cn(
-                      "inline-flex size-5 shrink-0 items-center justify-center border text-[10px] font-semibold text-muted-foreground",
-                      type === "multiple" ? "rounded-md" : "rounded-full",
+                      "flex items-start gap-2.5 rounded-lg border px-3 py-2 text-sm",
+                      correct
+                        ? "border-emerald-500/40 bg-emerald-500/[0.07]"
+                        : "border-border/70",
                     )}
                   >
-                    {index + 1}
-                  </span>
-                  <span className="min-w-0 flex-1 leading-relaxed">
-                    {type === "true-false"
-                      ? localized(option.text, locale) || (index === 0 ? t("trueLabel") : t("falseLabel"))
-                      : option.text[locale] || option.text.en || "—"}
-                  </span>
-                </li>
-              ))}
+                    <span
+                      className={cn(
+                        "inline-flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold",
+                        correct
+                          ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {OPTION_LETTERS[index] ?? index + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 leading-relaxed">
+                      {option.trim() || "—"}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
             <div className="space-y-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] p-3">
               <p className="text-[11px] font-semibold tracking-wide text-emerald-700 uppercase dark:text-emerald-300">
-                {type === "multiple" ? t("correctAnswers") : t("correctAnswer")}
+                {rule.singleAnswer ? t("correctAnswer") : t("correctAnswers")}
               </p>
               <p className="text-xs leading-relaxed">
                 {correctAnswers.length > 0
-                  ? correctAnswers
-                      .map((option) =>
-                        type === "true-false"
-                          ? localized(option.text, locale)
-                          : option.text[locale] || option.text.en,
-                      )
-                      .join(" · ")
+                  ? correctAnswers.map((option) => option.trim() || "—").join(" · ")
                   : "—"}
               </p>
-              {explanation.en.trim() || explanation.bn.trim() ? (
+              {explanation.trim() ? (
                 <p className="border-t border-emerald-500/20 pt-2 text-xs leading-relaxed text-muted-foreground">
-                  {explanation[locale] || explanation.en}
+                  {explanation.trim()}
                 </p>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+              <span>{selectedClassName}</span>
+              <span>·</span>
+              <span>{selectedSubjectName}</span>
+              <span>·</span>
+              <span>{selectedChapterName}</span>
+              {tags.length > 0 ? (
+                <>
+                  <span>·</span>
+                  <span>{tags.map((tag) => `#${tag}`).join(" ")}</span>
+                </>
               ) : null}
             </div>
           </div>
