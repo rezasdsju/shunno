@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Noto_Serif_Bengali } from "next/font/google";
 import { IntlProvider } from "@/components/providers/intl-provider";
 import { BengaliFont } from "@/components/providers/bengali-font";
+import { ShunnoAiProvider } from "@/components/ai/shunno-ai-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SkipLink } from "@/components/shared/skip-link";
 import { Toaster } from "@/components/providers/toaster";
@@ -96,7 +97,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 <IntlProvider>
           <BengaliFont />
           <SkipLink />
-            {children}
+            <ShunnoAiProvider>{children}</ShunnoAiProvider>
           </IntlProvider>
           <Toaster />
         </ThemeProvider>

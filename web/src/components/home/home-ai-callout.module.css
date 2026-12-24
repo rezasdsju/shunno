@@ -1,0 +1,191 @@
+.aiCard {
+  animation: ai-card-in 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.aiRise {
+  animation: ai-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.aiDelay1 {
+  animation-delay: 90ms;
+}
+
+.aiDelay2 {
+  animation-delay: 180ms;
+}
+
+.aiDelay3 {
+  animation-delay: 270ms;
+}
+
+.aiDelay4 {
+  animation-delay: 360ms;
+}
+
+.aiOrb {
+  animation: ai-orb-float 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.aiOrbRight {
+  animation-delay: -7s;
+}
+
+.aiButtonWrap {
+  position: relative;
+  isolation: isolate;
+}
+
+.aiButtonWrap::before {
+  content: "";
+  position: absolute;
+  inset: -0.85rem 1.25rem;
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--primary) 58%, transparent),
+    transparent
+  );
+  filter: blur(22px);
+  opacity: 0.55;
+  pointer-events: none;
+  animation: ai-glow 5.2s ease-in-out infinite;
+}
+
+.aiButton {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.aiButton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transform: translateX(-130%) skewX(-14deg);
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.42) 50%,
+    transparent 70%
+  );
+  animation: ai-sheen 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.aiIcon {
+  animation: ai-sparkle 4.6s ease-in-out infinite;
+}
+
+.aiArrow {
+  animation: ai-arrow 2.8s ease-in-out infinite;
+}
+
+:global(.dark) .aiButtonWrap::before {
+  opacity: 0.35;
+}
+
+@keyframes ai-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ai-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ai-orb-float {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(28px, -36px, 0) scale(1.06);
+  }
+}
+
+@keyframes ai-glow {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.96);
+  }
+
+  50% {
+    opacity: 0.68;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes ai-sheen {
+  0%,
+  52% {
+    transform: translateX(-130%) skewX(-14deg);
+  }
+
+  86%,
+  100% {
+    transform: translateX(160%) skewX(-14deg);
+  }
+}
+
+@keyframes ai-sparkle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+
+  50% {
+    transform: translateY(-2px) rotate(12deg) scale(1.08);
+  }
+}
+
+@keyframes ai-arrow {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aiCard,
+  .aiRise,
+  .aiOrb,
+  .aiButtonWrap::before,
+  .aiButton::after,
+  .aiIcon,
+  .aiArrow {
+    animation: none;
+  }
+
+  .aiButton::after,
+  .aiButtonWrap::before {
+    display: none;
+  }
+
+  .aiRise {
+    opacity: 1;
+    transform: none;
+  }
+}
