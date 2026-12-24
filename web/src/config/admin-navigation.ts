@@ -12,6 +12,7 @@ import {
   ShieldCheckIcon,
   TrophyIcon,
   UserCogIcon,
+  UserRoundIcon,
   UsersIcon,
 } from "lucide-react";
 
@@ -28,6 +29,7 @@ export type AdminNavKey =
   | "announcements"
   | "team"
   | "audit"
+  | "profile"
   | "settings";
 
 export type AdminNavItem = {
@@ -72,6 +74,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     items: [
       { key: "team", href: "/admin/team", icon: UserCogIcon },
       { key: "audit", href: "/admin/audit-logs", icon: ScrollTextIcon },
+      { key: "profile", href: "/admin/profile", icon: UserRoundIcon },
       { key: "settings", href: "/admin/settings", icon: SettingsIcon },
     ],
   },

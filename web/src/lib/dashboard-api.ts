@@ -12,6 +12,13 @@ import type {
   StudentExamStats,
   SubmitInstantExamInput,
 } from "@/lib/api/types";
+import {
+  fetchProfile as fetchProfileRequest,
+  saveProfile as saveProfileRequest,
+  uploadProfileImage,
+} from "@/lib/api/client";
+
+export { uploadProfileImage };
 
 export type DashboardRole = "admin" | "student";
 
@@ -130,27 +137,14 @@ export const fetchStudentDashboard = () => fetchWorkspace("student");
 export const saveStudentDashboard = (state: unknown) =>
   saveWorkspace("student", state);
 
-export async function fetchProfile(
-  role: DashboardRole,
-): Promise<ProfileView> {
-  const body = await requestBackend<{ data: ProfileView }>(
-    `${role}/profile`,
-  );
-  return body.data;
+export async function fetchProfile(): Promise<ProfileView> {
+  return fetchProfileRequest();
 }
 
 export async function saveProfile(
-  role: DashboardRole,
   input: ProfileUpdateInput,
 ): Promise<ProfileView> {
-  const body = await requestBackend<{ data: ProfileView }>(
-    `${role}/profile`,
-    {
-      method: "PUT",
-      body: JSON.stringify(input),
-    },
-  );
-  return body.data;
+  return saveProfileRequest(input);
 }
 
 export async function fetchStudentExamStats(): Promise<StudentExamStats> {

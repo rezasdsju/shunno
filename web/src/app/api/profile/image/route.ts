@@ -1,124 +1,84 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { resolveRequestSession } from "@/lib/server/api";
-import { enMessages, loadMessages } from "@/lib/i18n-messages";
-import type { Language } from "@/lib/language";
+import { apiErrorJson, resolveRequestSession } from "@/lib/server/api";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_REQUEST_BYTES = MAX_IMAGE_BYTES + 512 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
+  "image/jpg",
   "image/png",
   "image/webp",
   "image/gif",
+  "image/avif",
 ]);
 
-type ImageUploadErrorCode = keyof typeof enMessages.ProfileImage.errors;
+type ImgBbResponse = {
+  success?: boolean;
+  data?: {
+    url?: string;
+    display_url?: string;
+    thumb?: { url?: string };
+  };
+  error?: { message?: string };
+};
 
-function resolveLocale(request: NextRequest): Language {
-  const explicitLocale =
-    request.nextUrl.searchParams.get("locale") ??
-    request.headers.get("x-locale");
-
-  if (explicitLocale === "en" || explicitLocale === "bn") {
-    return explicitLocale;
-  }
-
-  const acceptedLanguage = request.headers.get("accept-language") ?? "";
-  return /^bn(?:-[A-Z]{2})?(?:,|$)/i.test(acceptedLanguage) ? "bn" : "en";
-}
-
-function imageErrorResponse(
-  messages: typeof enMessages.ProfileImage,
-  status: number,
-  code: ImageUploadErrorCode,
-  details?: Array<{ path: string; message: string }>,
-) {
-  const error = messages.errors[code];
-
-  return NextResponse.json(
-    {
-      error: {
-        code,
-        message: error.message,
-        ...(details !== undefined ? { details } : {}),
-      },
-    },
-    { status },
-  );
-}
-
-/**
- * Uploads a profile image to ImgBB server-side so the API key never reaches
- * the browser. Accepts multipart form data with an `image` file field.
- */
-export async function POST(request: NextRequest) {
-  const locale = resolveLocale(request);
-  const messages =
-    locale === "bn" ? await loadMessages("bn") : enMessages;
+export async function POST(request: NextRequest): Promise<Response> {
   const { session, unavailable } = await resolveRequestSession(request);
-
   if (unavailable) {
-    return imageErrorResponse(messages.ProfileImage, 500, "authUnavailable");
+    return apiErrorJson(
+      500,
+      "AUTH_UNAVAILABLE",
+      "Authentication is temporarily unavailable.",
+    );
   }
   if (!session) {
-    return imageErrorResponse(messages.ProfileImage, 401, "unauthorized");
+    return apiErrorJson(401, "UNAUTHORIZED", "Authentication is required.");
   }
 
   const apiKey = process.env.IMGBB_API_KEY?.trim();
   if (!apiKey) {
-    return imageErrorResponse(
-      messages.ProfileImage,
+    return apiErrorJson(
       503,
-      "uploadNotConfigured",
+      "IMAGE_UPLOAD_NOT_CONFIGURED",
+      "Image uploads are not configured on this server yet.",
     );
+  }
+
+  const contentLengthHeader = request.headers.get("content-length");
+  const contentLength = contentLengthHeader ? Number(contentLengthHeader) : 0;
+  if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
+    return apiErrorJson(413, "PAYLOAD_TOO_LARGE", "The selected image is too large.");
   }
 
   let formData: FormData;
   try {
     formData = await request.formData();
   } catch {
-    return imageErrorResponse(messages.ProfileImage, 400, "invalidFormData");
+    return apiErrorJson(400, "VALIDATION_ERROR", "Please select a valid image file.");
   }
 
-  const image = formData.get("image");
-  if (!(image instanceof File) || image.size === 0) {
-    return imageErrorResponse(
-      messages.ProfileImage,
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return apiErrorJson(400, "VALIDATION_ERROR", "Please select an image file.");
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return apiErrorJson(413, "PAYLOAD_TOO_LARGE", "Images must be 5 MB or smaller.");
+  }
+  if (file.type && !ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+    return apiErrorJson(
       400,
-      "fileRequired",
-      [
-        {
-          path: "image",
-          message: messages.ProfileImage.errors.fileRequired.detail,
-        },
-      ],
+      "VALIDATION_ERROR",
+      "Only JPEG, PNG, WebP, GIF or AVIF images are supported.",
     );
   }
 
-  if (image.type && !ALLOWED_IMAGE_TYPES.has(image.type)) {
-    return imageErrorResponse(
-      messages.ProfileImage,
-      400,
-      "unsupportedImageType",
-      [
-        {
-          path: "image",
-          message: messages.ProfileImage.errors.unsupportedImageType.detail,
-        },
-      ],
-    );
-  }
-
-  if (image.size > MAX_IMAGE_BYTES) {
-    return imageErrorResponse(messages.ProfileImage, 413, "payloadTooLarge");
-  }
-
-  const bytes = Buffer.from(await image.arrayBuffer());
+  const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
   const uploadBody = new FormData();
-  uploadBody.append("image", bytes.toString("base64"));
-  uploadBody.append(
-    "name",
-    `shunno-profile-${session.user.id}-${Date.now().toString(36)}`,
-  );
+  uploadBody.append("image", base64);
+  const uploadName = file.name?.replace(/[^\w.-]+/g, "_").slice(0, 80);
+  if (uploadName) {
+    uploadBody.append("name", uploadName);
+  }
 
   let upstream: Response;
   try {
@@ -128,37 +88,31 @@ export async function POST(request: NextRequest) {
         method: "POST",
         body: uploadBody,
         cache: "no-store",
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(25_000),
       },
     );
   } catch {
-    return imageErrorResponse(messages.ProfileImage, 502, "uploadUnreachable");
+    return apiErrorJson(
+      502,
+      "IMAGE_UPLOAD_FAILED",
+      "The image could not be uploaded right now. Please try again.",
+    );
   }
 
-  if (!upstream.ok) {
-    return imageErrorResponse(messages.ProfileImage, 502, "uploadFailed");
-  }
-
-  let payload: unknown;
+  let payload: ImgBbResponse | null = null;
   try {
-    payload = await upstream.json();
+    payload = (await upstream.json()) as ImgBbResponse;
   } catch {
-    return imageErrorResponse(messages.ProfileImage, 502, "invalidResponse");
+    payload = null;
   }
 
-  const data =
-    payload && typeof payload === "object"
-      ? (payload as { data?: { url?: unknown; display_url?: unknown } }).data
-      : undefined;
-  const url =
-    typeof data?.url === "string"
-      ? data.url
-      : typeof data?.display_url === "string"
-        ? data.display_url
-        : null;
-
-  if (!url || !/^https?:\/\//i.test(url)) {
-    return imageErrorResponse(messages.ProfileImage, 502, "noUsableUrl");
+  const url = payload?.data?.url ?? payload?.data?.display_url ?? payload?.data?.thumb?.url;
+  if (!upstream.ok || !payload?.success || !url) {
+    return apiErrorJson(
+      502,
+      "IMAGE_UPLOAD_FAILED",
+      "The image hosting service rejected the upload. Please try another image or paste an image link.",
+    );
   }
 
   return NextResponse.json({ data: { url } });
