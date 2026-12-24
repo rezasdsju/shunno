@@ -35,7 +35,7 @@ import {
   formatPercent,
   localized,
 } from "@/lib/admin/format";
-import { REFERENCE_NOW } from "@/lib/admin/seed";
+import { ADMIN_NOW } from "@/lib/admin/time";
 import { useAdminStore } from "@/lib/admin/store";
 import type { TrendPoint } from "@/lib/admin/types";
 import { cn } from "@/lib/utils";
@@ -96,7 +96,7 @@ export default function AnalyticsPage() {
       (point) => point.value,
     );
 
-    const cutoff = new Date(REFERENCE_NOW).getTime() - RANGE_DAYS[range] * 86_400_000;
+    const cutoff = ADMIN_NOW - RANGE_DAYS[range] * 86_400_000;
     const periodSubmissions = submissions.filter(
       (submission) => new Date(submission.submittedAt).getTime() >= cutoff,
     );

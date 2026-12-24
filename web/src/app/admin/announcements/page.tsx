@@ -54,7 +54,7 @@ import {
   localized,
 } from "@/lib/admin/format";
 import { searchText } from "@/lib/admin/selectors";
-import { CURRENT_ADMIN } from "@/lib/admin/seed";
+import { useAdminActor } from "@/lib/admin/use-admin-actor";
 import { useAdminStore } from "@/lib/admin/store";
 import { ADMIN_NOW } from "@/lib/admin/time";
 import type { Announcement } from "@/lib/admin/types";
@@ -80,6 +80,7 @@ function AnnouncementsContent() {
   const searchParams = useSearchParams();
   const { hydrated, announcements, upsertAnnouncement, deleteAnnouncement } =
     useAdminStore();
+  const actor = useAdminActor();
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -207,7 +208,7 @@ function AnnouncementsContent() {
       sentAt: undefined,
       reach: 0,
       openRate: 0,
-      author: CURRENT_ADMIN.name,
+      author: actor.name,
       createdAt: now,
     });
     toast.success(t("duplicateSuccess"), {

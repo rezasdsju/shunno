@@ -22,7 +22,7 @@ import {
   localized,
 } from "@/lib/admin/format";
 import { getNodePath } from "@/lib/admin/selectors";
-import { CURRENT_ADMIN } from "@/lib/admin/seed";
+import { useAdminActor } from "@/lib/admin/use-admin-actor";
 import { useAdminStore } from "@/lib/admin/store";
 import type {
   LocalizedText,
@@ -78,6 +78,7 @@ function MaterialForm({
   const tEnums = useTranslations("Admin.enums");
   const locale = useLocale();
   const { academicNodes, upsertMaterial } = useAdminStore();
+  const actor = useAdminActor();
 
   const [title, setTitle] = useState<LocalizedText>(
     material?.title ?? { en: "", bn: "" },
@@ -176,7 +177,7 @@ function MaterialForm({
       downloads: material?.downloads ?? 0,
       views: material?.views ?? 0,
       tags,
-      author: material?.author ?? CURRENT_ADMIN.name,
+      author: material?.author ?? actor.name,
       createdAt: material?.createdAt ?? now,
       updatedAt: now,
       publishedAt:

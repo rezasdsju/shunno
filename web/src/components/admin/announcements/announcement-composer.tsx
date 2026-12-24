@@ -30,7 +30,7 @@ import {
   localized,
   toDhakaDateTimeInput,
 } from "@/lib/admin/format";
-import { CURRENT_ADMIN } from "@/lib/admin/seed";
+import { useAdminActor } from "@/lib/admin/use-admin-actor";
 import { useAdminStore } from "@/lib/admin/store";
 import type {
   Announcement,
@@ -104,6 +104,7 @@ function ComposerForm({
   const tEnums = useTranslations("Admin.enums");
   const locale = useLocale();
   const { upsertAnnouncement } = useAdminStore();
+  const actor = useAdminActor();
 
   const isEdit = Boolean(announcement);
   const [title, setTitle] = useState<LocalizedText>(
@@ -166,7 +167,7 @@ function ComposerForm({
         ? AUDIENCE_REACH[audience]
         : (announcement?.reach ?? 0),
       openRate: isSending ? 0 : (announcement?.openRate ?? 0),
-      author: announcement?.author ?? CURRENT_ADMIN.name,
+      author: announcement?.author ?? actor.name,
       createdAt: announcement?.createdAt ?? now,
     };
 

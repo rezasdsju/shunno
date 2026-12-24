@@ -14,7 +14,10 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { WorkspaceErrorScreen, WorkspaceLoadingScreen } from "@/components/shared/workspace-gate";
 import { fetchAdminDashboard, saveAdminDashboard } from "@/lib/dashboard-api";
-import { CURRENT_ADMIN, createInitialState } from "@/lib/admin/seed";
+import {
+  createInitialState,
+  DEMO_STORAGE_VERSION,
+} from "@/lib/admin/seed";
 import type {
   AdminState,
   AdminStore,
@@ -62,6 +65,9 @@ function createId(prefix: string) {
   return `${prefix}-${suffix}`;
 }
 
+const SYSTEM_ACTOR_ID = "current-admin";
+const SYSTEM_ACTOR_NAME = "Administrator";
+
 function withAudit(
   state: AdminState,
   action: string,
@@ -70,8 +76,8 @@ function withAudit(
 ): AuditLog[] {
   const log: AuditLog = {
     id: createId("aud"),
-    actorId: CURRENT_ADMIN.id,
-    actorName: CURRENT_ADMIN.name,
+    actorId: SYSTEM_ACTOR_ID,
+    actorName: SYSTEM_ACTOR_NAME,
     action,
     target,
     ip: "10.0.1.24",
@@ -137,7 +143,7 @@ function reducer(state: AdminState, action: Action): AdminState {
         id: createId("q"),
         code: `${source.code}-COPY`,
         status: "draft" as const,
-        author: CURRENT_ADMIN.name,
+        author: SYSTEM_ACTOR_NAME,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         stats: { attempts: 0, correctRate: 0 },
@@ -483,11 +489,14 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
         }
 
         let nextState: AdminState;
-        if (snapshot.state) {
-          if (!isAdminState(snapshot.state)) {
-            throw new Error("The saved admin workspace is invalid.");
-          }
-          nextState = snapshot.state;
+        const savedState = snapshot.state;
+        if (
+          savedState &&
+          typeof savedState === "object" &&
+          isAdminState(savedState) &&
+          savedState.version === DEMO_STORAGE_VERSION
+        ) {
+          nextState = savedState;
         } else {
           nextState = createInitialState();
           await saveAdminDashboard(nextState);

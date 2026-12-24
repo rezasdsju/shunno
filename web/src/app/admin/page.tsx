@@ -35,7 +35,7 @@ import {
   formatPercent,
   localized,
 } from "@/lib/admin/format";
-import { REFERENCE_NOW } from "@/lib/admin/seed";
+import { ADMIN_NOW } from "@/lib/admin/time";
 import { useAdminStore } from "@/lib/admin/store";
 import type { ActivityKind } from "@/lib/admin/types";
 
@@ -82,7 +82,7 @@ export default function AdminOverviewPage() {
     return <PageSkeleton />;
   }
 
-  const referenceTime = new Date(REFERENCE_NOW).getTime();
+  const referenceTime = ADMIN_NOW;
   const monthAgo = referenceTime - 30 * 86_400_000;
 
   const publishedQuestions = questions.filter(

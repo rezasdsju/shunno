@@ -47,7 +47,7 @@ import {
   getInitials,
 } from "@/lib/admin/format";
 import { searchText } from "@/lib/admin/selectors";
-import { CURRENT_ADMIN } from "@/lib/admin/seed";
+import { useAdminActor } from "@/lib/admin/use-admin-actor";
 import { useAdminStore } from "@/lib/admin/store";
 import type { AdminRole, TeamMember } from "@/lib/admin/types";
 import { cn } from "@/lib/utils";
@@ -237,6 +237,12 @@ export default function TeamPage() {
   const locale = useLocale();
   const { hydrated, team, upsertTeamMember, deleteTeamMember } =
     useAdminStore();
+  const actor = useAdminActor();
+  const isSelfMember = (member: TeamMember) =>
+    actor.isAuthenticated &&
+    (member.id === actor.id ||
+      (actor.email !== "" &&
+        member.email.toLowerCase() === actor.email.toLowerCase()));
 
   const [tab, setTab] = useState<TeamTab>("members");
   const [search, setSearch] = useState("");
@@ -301,7 +307,7 @@ export default function TeamPage() {
 
   const handleRemove = () => {
     if (!removeTarget) return;
-    if (removeTarget.id === CURRENT_ADMIN.id) {
+    if (isSelfMember(removeTarget)) {
       toast.error(t("cannotRemoveSelf"));
       setRemoveTarget(null);
       return;
@@ -331,7 +337,7 @@ export default function TeamPage() {
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-1.5">
               <p className="truncate text-sm font-medium">{row.name}</p>
-              {row.id === CURRENT_ADMIN.id ? (
+              {isSelfMember(row) ? (
                 <Badge variant="info">{t("you")}</Badge>
               ) : null}
             </div>
@@ -399,7 +405,7 @@ export default function TeamPage() {
               icon: PencilIcon,
               onSelect: () => setEditing(row),
             },
-            ...(row.id === CURRENT_ADMIN.id
+            ...(isSelfMember(row)
               ? []
               : [
                   {
@@ -624,12 +630,9 @@ export default function TeamPage() {
               const meta = ROLE_META[role];
               const Icon = meta.icon;
               const members = team.filter((member) => member.role === role);
-              const isCurrent =
-                CURRENT_ADMIN.role === role &&
-                team.some(
-                  (member) =>
-                    member.id === CURRENT_ADMIN.id && member.role === role,
-                );
+              const isCurrent = team.some(
+                (member) => isSelfMember(member) && member.role === role,
+              );
               return (
                 <div
                   key={role}
@@ -676,7 +679,7 @@ export default function TeamPage() {
                             key={member.id}
                             className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium"
                           >
-                            {member.id === CURRENT_ADMIN.id ? t("you") : member.name}
+                            {isSelfMember(member) ? t("you") : member.name}
                           </span>
                         ))
                       ) : (
@@ -738,6 +741,7 @@ export default function TeamPage() {
             <EditForm
               key={editing.id}
               member={editing}
+              isSelf={isSelfMember(editing)}
               onDone={() => setEditing(null)}
               onSave={(member) => {
                 upsertTeamMember(member);
@@ -759,7 +763,7 @@ export default function TeamPage() {
         title={t("removeTitle")}
         description={
           removeTarget
-            ? removeTarget.id === CURRENT_ADMIN.id
+            ? isSelfMember(removeTarget)
               ? t("cannotRemoveSelf")
               : t("removeDesc", { name: removeTarget.name })
             : ""
@@ -896,10 +900,12 @@ function InviteForm({
 
 function EditForm({
   member,
+  isSelf,
   onDone,
   onSave,
 }: {
   member: TeamMember;
+  isSelf: boolean;
   onDone: () => void;
   onSave: (member: TeamMember) => void;
 }) {
@@ -908,8 +914,6 @@ function EditForm({
   const tEnums = useTranslations("Admin.enums");
   const [role, setRole] = useState<RoleChoice>(member.role);
   const [status, setStatus] = useState<TeamMember["status"]>(member.status);
-
-  const isSelf = member.id === CURRENT_ADMIN.id;
 
   return (
     <>

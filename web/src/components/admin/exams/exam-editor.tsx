@@ -43,7 +43,7 @@ import {
   toDhakaDateTimeInput,
 } from "@/lib/admin/format";
 import { getExamQuestionMarks, getNodePath } from "@/lib/admin/selectors";
-import { CURRENT_ADMIN } from "@/lib/admin/seed";
+import { useAdminActor } from "@/lib/admin/use-admin-actor";
 import { useAdminStore } from "@/lib/admin/store";
 import type {
   Difficulty,
@@ -119,6 +119,7 @@ function ExamEditorForm({ existing }: { existing?: Exam }) {
     settings,
     upsertExam,
   } = useAdminStore();
+  const actor = useAdminActor();
 
   const [title, setTitle] = useState<LocalizedText>(
     existing?.title ?? { en: "", bn: "" },
@@ -429,7 +430,7 @@ function ExamEditorForm({ existing }: { existing?: Exam }) {
       avgScore: existing?.avgScore ?? 0,
       passRate: existing?.passRate ?? 0,
       suspicious: existing?.suspicious ?? 0,
-      author: existing?.author ?? CURRENT_ADMIN.name,
+      author: existing?.author ?? actor.name,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };

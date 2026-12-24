@@ -27,7 +27,6 @@ import {
   findActiveAdminNav,
 } from "@/config/admin-navigation";
 import { authClient } from "@/lib/auth-client";
-import { CURRENT_ADMIN } from "@/lib/admin/seed";
 import { setStoredLanguage } from "@/lib/language";
 
 export function AdminTopbar({
@@ -54,6 +53,7 @@ export function AdminTopbar({
     : undefined;
 
   const sessionUser = session?.user;
+  const fallbackName = tEnums("role.admin");
   const user = sessionUser
     ? {
         name: sessionUser.name,
@@ -62,13 +62,11 @@ export function AdminTopbar({
         role: "admin",
       }
     : {
-        name: CURRENT_ADMIN.name,
-        email: CURRENT_ADMIN.email,
+        name: fallbackName,
+        email: "",
         role: "admin",
       };
-  const roleLabel = sessionUser
-    ? tEnums("role.admin")
-    : tEnums(`role.${CURRENT_ADMIN.role}`);
+  const roleLabel = tEnums("role.admin");
 
   async function handleSignOut() {
     if (sessionUser) {

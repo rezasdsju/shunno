@@ -48,7 +48,7 @@ import {
   nodeName,
   searchText,
 } from "@/lib/admin/selectors";
-import { CURRENT_ADMIN } from "@/lib/admin/seed";
+import { useAdminActor } from "@/lib/admin/use-admin-actor";
 import { useAdminStore } from "@/lib/admin/store";
 import { ADMIN_NOW } from "@/lib/admin/time";
 import type {
@@ -712,6 +712,7 @@ function ReportReview({
   const tEnums = useTranslations("Admin.enums");
   const locale = useLocale();
   const { questions, materials, academicNodes } = useAdminStore();
+  const actor = useAdminActor();
   const [note, setNote] = useState("");
   const [pendingDecision, setPendingDecision] = useState<Decision | null>(
     null,
@@ -851,7 +852,7 @@ function ReportReview({
                 {report.resolutionNote || t("noResolution")}
               </p>
               <p className="mt-1.5 text-[11px] text-muted-foreground">
-                {t("reviewedBy")}: {CURRENT_ADMIN.name}
+                {t("reviewedBy")}: {actor.name}
               </p>
             </div>
           ) : (
