@@ -198,32 +198,45 @@ function QuestionBankFilters({
     );
   }, [chapters, draftSubjectId]);
 
-  function applyFilters(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
+  function navigate(next: {
+    query?: string;
+    difficulty?: Difficulty | "";
+    type?: QuestionType | "";
+    subjectId?: string;
+    chapterId?: string;
+  }) {
     const nextParams = new URLSearchParams();
-    const trimmedQuery = draftQuery.trim();
+    const trimmedQuery = (next.query ?? draftQuery).trim();
+    const nextSubjectId = next.subjectId ?? draftSubjectId;
+    const nextChapterId = next.chapterId ?? draftChapterId;
+    const nextDifficulty = next.difficulty ?? draftDifficulty;
+    const nextType = next.type ?? draftType;
 
     if (trimmedQuery) {
       nextParams.set("q", trimmedQuery);
     }
-    if (draftSubjectId) {
-      nextParams.set("subjectId", draftSubjectId);
+    if (nextSubjectId) {
+      nextParams.set("subjectId", nextSubjectId);
     }
-    if (draftChapterId) {
-      nextParams.set("chapterId", draftChapterId);
+    if (nextChapterId) {
+      nextParams.set("chapterId", nextChapterId);
     }
-    if (draftDifficulty) {
-      nextParams.set("difficulty", draftDifficulty);
+    if (nextDifficulty) {
+      nextParams.set("difficulty", nextDifficulty);
     }
-    if (draftType) {
-      nextParams.set("type", draftType);
+    if (nextType) {
+      nextParams.set("type", nextType);
     }
 
     const queryString = nextParams.toString();
     router.push(queryString ? `${pathname}?${queryString}` : pathname, {
       scroll: false,
     });
+  }
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    navigate({});
   }
 
   function resetFilters() {
@@ -265,8 +278,10 @@ function QuestionBankFilters({
             name="subjectId"
             value={draftSubjectId}
             onChange={(event) => {
-              setDraftSubjectId(event.target.value);
+              const nextSubjectId = event.target.value;
+              setDraftSubjectId(nextSubjectId);
               setDraftChapterId("");
+              navigate({ subjectId: nextSubjectId, chapterId: "" });
             }}
             className={SELECT_CLASSNAMES}
           >
@@ -285,7 +300,11 @@ function QuestionBankFilters({
             id="question-chapter"
             name="chapterId"
             value={draftChapterId}
-            onChange={(event) => setDraftChapterId(event.target.value)}
+            onChange={(event) => {
+              const nextChapterId = event.target.value;
+              setDraftChapterId(nextChapterId);
+              navigate({ chapterId: nextChapterId });
+            }}
             className={SELECT_CLASSNAMES}
           >
             <option value="">{t("filters.allChapters")}</option>
@@ -304,9 +323,11 @@ function QuestionBankFilters({
             id="question-difficulty"
             name="difficulty"
             value={draftDifficulty}
-            onChange={(event) =>
-              setDraftDifficulty(event.target.value as Difficulty | "")
-            }
+            onChange={(event) => {
+              const nextDifficulty = event.target.value as Difficulty | "";
+              setDraftDifficulty(nextDifficulty);
+              navigate({ difficulty: nextDifficulty });
+            }}
             className={SELECT_CLASSNAMES}
           >
             <option value="">{t("filters.all")}</option>
@@ -324,9 +345,11 @@ function QuestionBankFilters({
             id="question-type"
             name="type"
             value={draftType}
-            onChange={(event) =>
-              setDraftType(event.target.value as QuestionType | "")
-            }
+            onChange={(event) => {
+              const nextType = event.target.value as QuestionType | "";
+              setDraftType(nextType);
+              navigate({ type: nextType });
+            }}
             className={SELECT_CLASSNAMES}
           >
             <option value="">{t("filters.all")}</option>

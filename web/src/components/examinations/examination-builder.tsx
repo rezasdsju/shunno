@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -40,6 +40,7 @@ const QUICK_COUNTS = [1, 5, 10, 20] as const;
 export function ExaminationBuilder() {
   const t = useTranslations("Examinations");
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [options, setOptions] = useState<InstantExamOptions | null>(null);
   const [optionsStatus, setOptionsStatus] = useState<
     "loading" | "ready" | "error"
@@ -47,6 +48,7 @@ export function ExaminationBuilder() {
   const [optionsReloadKey, setOptionsReloadKey] = useState(0);
   const [mode, setMode] = useState<ScopeMode>("subject");
   const [subjectId, setSubjectId] = useState("");
+  const [chapterSubjectId, setChapterSubjectId] = useState("");
   const [selectedChapterIds, setSelectedChapterIds] = useState<string[]>([]);
   const [chapterSearch, setChapterSearch] = useState("");
   const [questionCount, setQuestionCount] = useState(5);
@@ -66,6 +68,108 @@ export function ExaminationBuilder() {
         }
         setOptions(result);
         setOptionsStatus("ready");
+
+        const requestedMode =
+          searchParams.get("mode") === "chapters" ? "chapters" : "subject";
+        const requestedSubjectId = searchParams.get("subject")?.trim() ?? "";
+        const requestedChapterIds = (
+          searchParams.get("chapters") ??
+          searchParams.get("chapter") ??
+          ""
+        )
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean);
+        const requestedSubject = result.subjects.find(
+          (subject) => subject.id === requestedSubjectId,
+        );
+        const matchedChapter = result.chapters.find((chapter) =>
+          requestedChapterIds.includes(chapter.id),
+        );
+
+        if (requestedMode === "chapters") {
+          setMode("chapters");
+          const nextSubjectId =
+            requestedSubject?.id ??
+            matchedChapter?.subjectId ??
+            result.subjects.find((subject) =>
+              result.chapters.some(
+                (chapter) => chapter.subjectId === subject.id,
+              ),
+            )?.id ??
+            "";
+          setChapterSubjectId(nextSubjectId);
+
+          const validChapters = result.chapters.filter(
+            (chapter) =>
+              requestedChapterIds.includes(chapter.id) &&
+              chapter.subjectId === nextSubjectId,
+          );
+          const nextChapterIds = validChapters.map((chapter) => chapter.id);
+          setSelectedChapterIds(nextChapterIds);
+          const requestedCount = Number(searchParams.get("count"));
+          if (nextChapterIds.length > 0) {
+            const available = validChapters.reduce(
+              (total, chapter) => total + chapter.questionCount,
+              0,
+            );
+            const nextCount = Math.max(
+              1,
+              Math.min(
+                Number.isFinite(requestedCount) && requestedCount > 0
+                  ? Math.round(requestedCount)
+                  : questionCount,
+                Math.min(available, MAX_QUESTION_COUNT),
+              ),
+            );
+            setQuestionCount(nextCount);
+            const requestedDuration = Number(searchParams.get("duration"));
+            if (Number.isFinite(requestedDuration) && requestedDuration > 0) {
+              setDurationMinutes(
+                Math.max(1, Math.min(300, Math.round(requestedDuration))),
+              );
+              setDurationTouched(true);
+            } else if (!durationTouched) {
+              setDurationMinutes(nextCount);
+            }
+          }
+        } else {
+          setMode("subject");
+          setChapterSubjectId(
+            result.subjects.find((subject) =>
+              result.chapters.some(
+                (chapter) => chapter.subjectId === subject.id,
+              ),
+            )?.id ?? "",
+          );
+          if (requestedSubject) {
+            setSubjectId(requestedSubject.id);
+            const requestedCount = Number(searchParams.get("count"));
+            const available = Math.min(
+              requestedSubject.questionCount,
+              MAX_QUESTION_COUNT,
+            );
+            const nextCount = Math.max(
+              1,
+              Math.min(
+                Number.isFinite(requestedCount) && requestedCount > 0
+                  ? Math.round(requestedCount)
+                  : questionCount,
+                available,
+              ),
+            );
+            setQuestionCount(nextCount);
+            const requestedDuration = Number(searchParams.get("duration"));
+            if (Number.isFinite(requestedDuration) && requestedDuration > 0) {
+              setDurationMinutes(
+                Math.max(1, Math.min(300, Math.round(requestedDuration))),
+              );
+              setDurationTouched(true);
+            } else if (!durationTouched) {
+              setDurationMinutes(nextCount);
+            }
+          }
+        }
       })
       .catch((error: unknown) => {
         if (cancelled || controller.signal.aborted) {
@@ -80,7 +184,9 @@ export function ExaminationBuilder() {
       cancelled = true;
       controller.abort();
     };
-  }, [optionsReloadKey, t]);
+    // questionCount/durationTouched are read only for the first prefill.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optionsReloadKey, searchParams, t]);
 
   const selectedSubject = useMemo(
     () => options?.subjects.find((subject) => subject.id === subjectId),
@@ -106,9 +212,19 @@ export function ExaminationBuilder() {
       : MAX_QUESTION_COUNT;
   const hasScope =
     mode === "subject" ? Boolean(subjectId) : selectedChapterIds.length > 0;
+  const chapterSubjects = useMemo(
+    () =>
+      options?.subjects.filter((subject) =>
+        options.chapters.some((chapter) => chapter.subjectId === subject.id),
+      ) ?? [],
+    [options],
+  );
   const filteredChapters = useMemo(() => {
     const query = chapterSearch.trim().toLowerCase();
-    const chapters = options?.chapters ?? [];
+    const chapters =
+      options?.chapters.filter(
+        (chapter) => chapter.subjectId === chapterSubjectId,
+      ) ?? [];
 
     if (!query) {
       return chapters;
@@ -119,7 +235,7 @@ export function ExaminationBuilder() {
         chapter.name.toLowerCase().includes(query) ||
         chapter.subjectName.toLowerCase().includes(query),
     );
-  }, [chapterSearch, options]);
+  }, [chapterSearch, chapterSubjectId, options]);
 
   function handleRetryOptions() {
     setOptionsStatus("loading");
@@ -182,6 +298,22 @@ export function ExaminationBuilder() {
 
   function handleModeChange(nextMode: ScopeMode) {
     setMode(nextMode);
+    setSubmitError(null);
+    if (nextMode === "chapters" && !chapterSubjectId && subjectId) {
+      setChapterSubjectId(subjectId);
+    }
+    if (nextMode === "subject" && !subjectId && chapterSubjectId) {
+      setSubjectId(chapterSubjectId);
+    }
+  }
+
+  function handleChapterSubjectSelect(nextSubjectId: string) {
+    if (nextSubjectId === chapterSubjectId) {
+      return;
+    }
+    setChapterSubjectId(nextSubjectId);
+    setSelectedChapterIds([]);
+    setChapterSearch("");
     setSubmitError(null);
   }
 
@@ -396,6 +528,69 @@ export function ExaminationBuilder() {
                 ) : (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Label>{t("builder.subjectLabel")}</Label>
+                      <span className="text-xs text-muted-foreground">
+                        {t("builder.subjectHint")}
+                      </span>
+                    </div>
+                    {chapterSubjects.length > 0 ? (
+                      <div
+                        role="radiogroup"
+                        aria-label={t("builder.subjectLabel")}
+                        className="grid max-h-44 gap-2 overflow-y-auto pr-1 sm:grid-cols-2"
+                      >
+                        {chapterSubjects.map((subject) => {
+                          const selected = subject.id === chapterSubjectId;
+                          return (
+                            <button
+                              key={subject.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() =>
+                                handleChapterSubjectSelect(subject.id)
+                              }
+                              className={cn(
+                                "group flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                selected
+                                  ? "border-primary/50 bg-primary/5 shadow-sm"
+                                  : "border-border/70 bg-background hover:border-primary/30 hover:bg-muted/40",
+                              )}
+                            >
+                              <span className="min-w-0">
+                                <span className="block truncate text-sm font-medium text-foreground">
+                                  {subject.name}
+                                </span>
+                                <span className="mt-0.5 block text-xs text-muted-foreground">
+                                  {t("builder.availableCount", {
+                                    count: subject.questionCount,
+                                  })}
+                                </span>
+                              </span>
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors",
+                                  selected
+                                    ? "border-primary bg-primary"
+                                    : "border-border bg-background group-hover:border-primary/40",
+                                )}
+                              >
+                                {selected ? (
+                                  <span className="size-1.5 rounded-full bg-primary-foreground" />
+                                ) : null}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+                        {t("builder.noQuestionsForScope")}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                       <Label htmlFor="chapter-search">
                         {t("builder.chaptersLabel")}
                       </Label>
@@ -418,6 +613,7 @@ export function ExaminationBuilder() {
                         }
                         placeholder={t("builder.chapterSearchPlaceholder")}
                         className="pl-9"
+                        disabled={!chapterSubjectId}
                       />
                     </div>
                     {filteredChapters.length > 0 ? (
