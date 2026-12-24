@@ -11,6 +11,7 @@ import {
   TrendingUpIcon,
   UserPlusIcon,
 } from "lucide-react";
+import { HomeAiCallout } from "@/components/home/home-ai-callout";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +68,8 @@ export function HomeSections() {
 
   return (
     <>
+      <HomeAiCallout />
+
       <section
         aria-labelledby="features-heading"
         className="relative border-t border-border/60 bg-background py-16 sm:py-20 lg:py-24"

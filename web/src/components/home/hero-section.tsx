@@ -2,10 +2,17 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRightIcon, SparklesIcon, UserPlusIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  LayoutDashboardIcon,
+  SparklesIcon,
+  UserPlusIcon,
+} from "lucide-react";
 import { HeroVisual } from "@/components/home/hero-visual";
 import { buttonVariants } from "@/components/ui/button";
 import { HERO_ROUTES } from "@/config/hero";
+import { authClient } from "@/lib/auth-client";
+import { getDashboardRoute, isAdminRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import styles from "./hero-section.module.css";
 
@@ -13,6 +20,19 @@ export function HeroSection() {
   const t = useTranslations("Hero");
   const language = useLocale();
   const isBangla = language === "bn";
+  const { data: session } = authClient.useSession();
+  const user = session?.user ?? null;
+  const userRole = (user as { role?: string | null } | null)?.role ?? null;
+  const isAdmin = user ? isAdminRole(userRole) : false;
+  const secondaryHref = user
+    ? getDashboardRoute(userRole)
+    : HERO_ROUTES.secondaryCta;
+  const secondaryLabel = user
+    ? isAdmin
+      ? t("adminDashboard")
+      : t("studentDashboard")
+    : t("secondaryCta");
+  const SecondaryIcon = user ? LayoutDashboardIcon : UserPlusIcon;
   const headlineLines = [
     t("headline.line1"),
     t("headline.line2"),
@@ -132,7 +152,7 @@ export function HeroSection() {
               </Link>
             </div>
             <Link
-              href={HERO_ROUTES.secondaryCta}
+              href={secondaryHref}
               className={cn(
                 buttonVariants({
                   variant: "outline",
@@ -143,14 +163,14 @@ export function HeroSection() {
                 styles.secondaryCta,
               )}
             >
-              <UserPlusIcon
+              <SecondaryIcon
                 aria-hidden="true"
                 className={cn(
                   styles.secondaryIcon,
                   "relative z-10 size-4 text-primary",
                 )}
               />
-              <span className="relative z-10">{t("secondaryCta")}</span>
+              <span className="relative z-10">{secondaryLabel}</span>
             </Link>
           </div>
         </div>
