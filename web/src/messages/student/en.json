@@ -23,7 +23,8 @@
         "library": "Library",
         "insights": "Insights",
         "account": "Account"
-      }
+      },
+      "backHome": "Back to home"
     },
     "roles": {
       "student": "Student",
@@ -45,7 +46,8 @@
       "unread": "unread",
       "openAccount": "Open account menu",
       "collapseSidebar": "Collapse sidebar",
-      "expandSidebar": "Expand sidebar"
+      "expandSidebar": "Expand sidebar",
+      "home": "Back to home"
     },
     "actions": {
       "language": "Language",
@@ -127,33 +129,75 @@
     "overview": {
       "title": "Overview",
       "welcome": "Welcome back, {name}",
-      "subtitle": "Here is your learning snapshot for {level}.",
-      "quickActions": "Quick actions",
-      "continueLearning": "Continue learning",
-      "personalizedFor": "Recommended for your interests: {interests}",
-      "recentActivity": "Recent activity",
-      "upcomingExam": "Upcoming exam",
-      "noUpcoming": "No upcoming exams",
-      "noUpcomingDescription": "Register for an available exam to see it here.",
+      "welcomeFallback": "Welcome back",
+      "subtitle": "Track your exam performance, subject accuracy, and ranking from your submitted SHUNNO exams.",
+      "subtitleWithClass": "Class: {className}. Track your exam performance, subject accuracy, and ranking.",
+      "backHome": "Back to home",
+      "viewProfile": "View profile",
+      "loading": "Loading your exam statistics...",
+      "loadErrorTitle": "Could not load your statistics",
+      "loadErrorDescription": "We could not load your exam results. Check your connection and try again.",
+      "retry": "Try again",
       "stats": {
-        "courses": "Enrolled courses",
-        "questions": "Questions practiced",
-        "accuracy": "Average accuracy",
-        "saved": "Saved items",
-        "lessons": "Lessons",
-        "attempts": "Attempts",
-        "examQuestions": "Exam questions"
+        "examsTaken": "Exams taken",
+        "averageScore": "Average score",
+        "bestScore": "Best score",
+        "accuracy": "Overall accuracy",
+        "examsTakenHint": "{correct} correct out of {total} questions",
+        "marksHint": "Total score: {score}/{total}",
+        "bestScoreHint": "Your highest single-exam score",
+        "accuracyHint": "Correct answers across all exams",
+        "noExamsHint": "Submit an exam to see your statistics"
       },
-      "activity": {
-        "learning": "Learning",
-        "result": "Result",
-        "saved": "Saved",
-        "exam": "Exam",
+      "empty": {
+        "title": "No exam attempts yet",
+        "description": "Your exam statistics, subject accuracy, and ranking will appear here after you submit an instant exam.",
+        "cta": "Take an exam"
+      },
+      "recentAttempts": {
+        "title": "Recent exam attempts",
+        "subtitle": "Your latest submitted exams, newest first.",
+        "review": "Review answers",
+        "empty": "Your submitted exams will appear here.",
+        "generalSubject": "General",
+        "noChapter": "Mixed chapters",
+        "questions": "{correct}/{total} correct",
+        "marksUnit": "marks",
+        "durationMinutes": "{minutes} min",
+        "durationSeconds": "{seconds} sec",
+        "durationMinutesSeconds": "{minutes} min {seconds} sec"
+      },
+      "bySubject": {
+        "title": "Accuracy by subject",
+        "subtitle": "See which subjects need more practice.",
+        "empty": "Subject accuracy will appear after your first submitted exam.",
+        "attempts": "{count} attempts",
+        "questions": "{correct}/{total} correct"
+      },
+      "ranking": {
+        "title": "Ranking",
+        "subtitle": "How you compare with other students who submitted exams.",
+        "yourRank": "Your rank",
+        "ofStudents": "of {count} students",
+        "averageScore": "Your average",
+        "unranked": "Not ranked yet",
+        "noAttempts": "Submit an exam to join the leaderboard.",
+        "leaderboardTitle": "Top students",
+        "leaderboardEmpty": "The leaderboard will appear once students submit exams.",
+        "you": "You",
+        "examsCount": "{count} exams"
+      },
+      "quickActions": {
+        "title": "Quick actions",
+        "questionBank": "Question Bank",
+        "questionBankHint": "Browse by subject and chapter",
+        "practice": "Practice",
+        "practiceHint": "Instant answers and explanations",
+        "exams": "Instant Exams",
+        "examsHint": "Build a subject or chapter exam",
         "profile": "Profile",
-        "material": "Material"
-      },
-      "recentActivityEmpty": "Your recent activity will appear here.",
-      "viewAll": "View all"
+        "profileHint": "Update your class and photo"
+      }
     },
     "learning": {
       "title": "My Learning",

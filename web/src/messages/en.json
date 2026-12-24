@@ -6,7 +6,9 @@
       "examinations": "Examinations",
       "practice": "Practice",
       "dashboard": "Dashboard",
-      "adminDashboard": "Admin Console"
+      "adminDashboard": "Admin Console",
+      "ai": "SHUNNO AI",
+      "aiHint": "Instant study help"
     },
     "auth": {
       "login": "Login",
@@ -44,7 +46,9 @@
     },
     "description": "Access quality study materials, practice questions, online examinations, and essential learning resources—all in one place.",
     "primaryCta": "Start an instant exam",
-    "secondaryCta": "Create Account"
+    "secondaryCta": "Create Account",
+    "studentDashboard": "Student Dashboard",
+    "adminDashboard": "Admin Dashboard"
   },
   "Home": {
     "features": {
@@ -95,6 +99,48 @@
       "description": "Jump into an instant exam or explore the question bank first. Both are open without an account.",
       "primary": "Explore the question bank",
       "secondary": "Create a free account"
+    },
+    "ai": {
+      "eyebrow": "SHUNNO AI assistant",
+      "title": "Stuck on a topic? Ask SHUNNO AI",
+      "description": "Get clear explanations, practice questions and a study plan for any subject or exam, right inside SHUNNO and in English or Bangla.",
+      "open": "Ask SHUNNO AI",
+      "note": "Instant study help for academic exams, BCS, bank, primary, NTRCA and other government job preparation.",
+      "prompts": {
+        "explain": {
+          "label": "Explain a concept",
+          "prompt": "Explain photosynthesis in simple terms with an example."
+        },
+        "quiz": {
+          "label": "Practice a quiz",
+          "prompt": "Give me 5 MCQs on Appropriate Prepositions for BCS preparation with explanations."
+        },
+        "plan": {
+          "label": "Plan my preparation",
+          "prompt": "Create a 7-day study plan for the English section of government job exams."
+        }
+      }
+    },
+    "examSuggestions": {
+      "eyebrow": "Instant exam suggestions",
+      "title": "Practice exams picked for your class",
+      "titleFallback": "Popular instant exams from the question bank",
+      "description": "Topic-wise suggestions built from questions available in the SHUNNO question bank.",
+      "descriptionFallback": "Set your class in your profile to match suggestions to your programme.",
+      "matched": "Matched to {className}",
+      "questions": "{count} questions",
+      "recommended": "Recommended: {count}",
+      "start": "Start exam",
+      "custom": "Build a custom exam",
+      "loading": "Loading exam suggestions from the question bank...",
+      "errorTitle": "Could not load exam suggestions",
+      "errorDescription": "Please try again or build an exam manually.",
+      "retry": "Try again",
+      "emptyTitle": "No exam suggestions yet",
+      "emptyDescription": "The question bank does not have enough questions for instant exams yet.",
+      "forClass": "For {className}",
+      "usingFallback": "Showing general suggestions",
+      "setClassHint": "Add your class in your profile to personalise these suggestions."
     }
   },
   "QuestionBank": {
@@ -299,7 +345,8 @@
         "title": "Explore",
         "home": "Home",
         "questionBank": "Question Bank",
-        "examinations": "Examinations"
+        "examinations": "Examinations",
+        "ai": "SHUNNO AI"
       },
       "account": {
         "title": "Account",
@@ -347,6 +394,120 @@
       "noUsableUrl": {
         "message": "The image host did not return a usable image URL."
       }
+    }
+  },
+  "Ai": {
+    "title": "SHUNNO AI",
+    "badge": "Study assistant",
+    "description": "Get instant help with concepts, practice and exam preparation in English or Bangla.",
+    "close": "Close SHUNNO AI",
+    "conversation": "SHUNNO AI conversation",
+    "messageCount": "{count} messages in this chat",
+    "newChat": "New chat",
+    "welcomeTitle": "What would you like to learn today?",
+    "welcomeDescription": "Ask about any topic, question or exam preparation in English or Bangla.",
+    "suggestions": {
+      "title": "Try asking",
+      "items": {
+        "explain": {
+          "label": "Understand a concept",
+          "prompt": "Explain photosynthesis in simple terms with an example."
+        },
+        "quiz": {
+          "label": "Practice a quiz",
+          "prompt": "Give me 5 MCQs on Appropriate Prepositions for BCS preparation with explanations."
+        },
+        "prep": {
+          "label": "Plan your preparation",
+          "prompt": "Create a 7-day study plan for the English section of government job exams."
+        },
+        "bangla": {
+          "label": "Get help in Bangla",
+          "prompt": "Right Form of Verbs সহজে মনে রাখার কৌশল বাংলায় বলো।"
+        }
+      }
+    },
+    "assistantLabel": "SHUNNO AI",
+    "fallbackNote": "A backup model answered because the primary model was unavailable.",
+    "thinking": "Thinking...",
+    "retry": "Try again",
+    "placeholder": "Type your question...",
+    "inputLabel": "Write your question for SHUNNO AI",
+    "disclaimer": "AI answers can be wrong. Verify important facts.",
+    "send": "Send message",
+    "errors": {
+      "notConfigured": "SHUNNO AI is not configured on this server yet.",
+      "rateLimited": "Too many requests were sent. Please wait a moment and try again.",
+      "timeout": "SHUNNO AI took too long to answer. Please try again.",
+      "network": "SHUNNO AI could not be reached. Check your connection and try again.",
+      "invalidRequest": "Your message could not be sent. Try making it shorter and send it again.",
+      "tooLong": "Keep your message within 4,000 characters.",
+      "generic": "SHUNNO AI could not answer right now. Please try again in a moment."
+    }
+  },
+  "Profile": {
+    "eyebrow": "Account",
+    "title": "Your profile",
+    "description": "Keep your personal details, class and photo up to date so SHUNNO can tailor practice, exams and suggestions for you.",
+    "menuLabel": "Profile",
+    "loading": "Loading your profile...",
+    "loadErrorTitle": "Could not load your profile",
+    "loadErrorDescription": "Check your connection and try again.",
+    "retry": "Try again",
+    "edit": "Edit profile",
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "saved": "Profile updated successfully.",
+    "saveError": "Your profile could not be saved. Please try again.",
+    "name": "Full name",
+    "namePlaceholder": "Enter your full name",
+    "email": "Email address",
+    "emailHint": "Your email is used to sign in and cannot be changed here.",
+    "class": "Class or programme",
+    "classNone": "No class selected",
+    "classHint": "Your selected class personalises homepage exam suggestions.",
+    "classLoading": "Loading classes...",
+    "classLoadError": "Classes could not be loaded. You can still save other details.",
+    "institution": "Institution",
+    "institutionPlaceholder": "School, college, university or coaching centre",
+    "phone": "Phone number",
+    "phonePlaceholder": "+880 1XXXXXXXXX",
+    "bio": "About you",
+    "bioPlaceholder": "Share your study goals, subjects or exam preparation targets.",
+    "image": "Profile photo",
+    "imageHint": "Paste an image link or upload a file from your device. The last option you change is saved.",
+    "imageUrl": "Image URL",
+    "imageUrlPlaceholder": "https://example.com/photo.jpg",
+    "uploadImage": "Upload from device",
+    "chooseFile": "Choose image",
+    "uploading": "Uploading...",
+    "removeImage": "Remove photo",
+    "imageUploaded": "Image uploaded. Save your profile to apply it.",
+    "imageUploadError": "The image could not be uploaded.",
+    "imageInvalidType": "Choose a JPG, PNG, WEBP, GIF or AVIF image.",
+    "imageTooLarge": "The image must be 5 MB or smaller.",
+    "uploadConstraints": "JPG, PNG, WEBP, GIF or AVIF up to 5 MB",
+    "preview": "Live preview",
+    "noImage": "No photo selected",
+    "noEmail": "No email available",
+    "noClass": "Class not set",
+    "personalInfo": "Personal information",
+    "account": "Account details",
+    "accountDescription": "You are signed in with a verified SHUNNO account. Your profile changes are saved securely to the SHUNNO database.",
+    "updatedAtValue": "Last updated {date}",
+    "neverUpdated": "Profile has not been updated yet",
+    "notSet": "Not set",
+    "validationName": "Enter your full name.",
+    "validationNameLength": "Keep your name within 120 characters.",
+    "validationImageUrl": "Enter a valid http(s) image URL.",
+    "validationInstitution": "Keep your institution within 200 characters.",
+    "validationPhone": "Keep your phone number within 30 characters.",
+    "validationBio": "Keep your bio within 500 characters.",
+    "validationSummary": "Please fix the highlighted fields before saving.",
+    "roles": {
+      "admin": "Administrator",
+      "student": "Student"
     }
   }
 }
