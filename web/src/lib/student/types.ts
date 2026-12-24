@@ -188,6 +188,7 @@ export type StudentProfile = {
 };
 
 export type StudentData = {
+  version: number;
   profile: StudentProfile;
   courses: Course[];
   questions: Question[];

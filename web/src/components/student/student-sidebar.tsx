@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { HouseIcon } from "lucide-react";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { BrandMark } from "@/components/shared/brand-logo";
+import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import {
   STUDENT_NAV_GROUPS,
   type StudentNavItem,
 } from "@/config/student-navigation";
 import { isActiveRoute } from "@/config/navigation";
-import { useStudentData } from "@/lib/student/store";
 
 type StudentSidebarProps = {
   onNavigate?: () => void;
@@ -86,10 +87,8 @@ export function StudentSidebar({
     key: string,
   ) => string;
   const tRoles = useTranslations("Student.roles");
-  const tProfileLevels = useTranslations("Student.profile.levels") as (
-    key: string,
-  ) => string;
-  const { data } = useStudentData();
+  const { data: session } = authClient.useSession();
+  const user = session?.user ?? null;
 
   return (
     <div className="flex h-full flex-col">
@@ -144,30 +143,43 @@ export function StudentSidebar({
         ))}
       </nav>
 
-      <div className={cn("border-t border-border/70", collapsed ? "p-2" : "p-3")}>
+      <div className={cn("space-y-2 border-t border-border/70", collapsed ? "p-2" : "p-3")}>
+        <Link
+          href="/"
+          onClick={onNavigate}
+          title={collapsed ? t("backHome") : undefined}
+          className={cn(
+            "inline-flex items-center rounded-lg text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+            collapsed ? "size-9 justify-center" : "w-full gap-2 px-2.5 py-2",
+          )}
+        >
+          <HouseIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          {collapsed ? null : <span>{t("backHome")}</span>}
+        </Link>
         <div
           className={cn(
             "flex items-center rounded-xl border border-border/70 bg-muted/30",
             collapsed ? "justify-center p-1.5" : "gap-3 p-2.5",
           )}
         >
-          <span title={data.profile.name}>
+          <span title={user?.name ?? undefined}>
             <UserAvatar
-              name={data.profile.name}
-              email={data.profile.email}
+              name={user?.name}
+              email={user?.email}
+              image={user?.image}
               size="sm"
             />
           </span>
           {!collapsed ? (
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-semibold">
-                {data.profile.name}
+                {user?.name ?? tRoles("student")}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">
-                {data.profile.email}
+                {user?.email ?? ""}
               </p>
               <p className="mt-1 text-[10px] font-medium text-primary">
-                {tProfileLevels(data.profile.academicLevel)} · {tRoles("student")}
+                {tRoles("student")}
               </p>
             </div>
           ) : null}

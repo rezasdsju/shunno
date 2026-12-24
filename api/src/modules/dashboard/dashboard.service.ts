@@ -111,6 +111,7 @@ const adminWorkspaceStateSchema = z
 
 const studentWorkspaceStateSchema = z
   .object({
+    version: z.number().int().optional(),
     profile: z.record(z.string(), z.unknown()),
     courses: z.array(z.unknown()),
     questions: z.array(z.unknown()),

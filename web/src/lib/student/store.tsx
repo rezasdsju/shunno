@@ -17,7 +17,10 @@ import {
   fetchStudentDashboard,
   saveStudentDashboard,
 } from "@/lib/dashboard-api";
-import { createInitialStudentData } from "./seed";
+import {
+  createInitialStudentData,
+  STUDENT_DATA_VERSION,
+} from "./seed";
 import type {
   ActivityItem,
   PracticeAttempt,
@@ -224,13 +227,24 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
         }
 
         let nextData: StudentData;
+        let shouldPersist = false;
         if (snapshot.state) {
           if (!isStudentData(snapshot.state)) {
             throw new Error("The saved student workspace is invalid.");
           }
-          nextData = snapshot.state;
+          if (snapshot.state.version === STUDENT_DATA_VERSION) {
+            nextData = snapshot.state;
+          } else {
+            // Replace legacy mock-seeded snapshots with an empty API-backed state.
+            nextData = createInitialStudentData();
+            shouldPersist = true;
+          }
         } else {
           nextData = createInitialStudentData();
+          shouldPersist = true;
+        }
+
+        if (shouldPersist) {
           await saveStudentDashboard(nextData);
           if (cancelled) {
             return;

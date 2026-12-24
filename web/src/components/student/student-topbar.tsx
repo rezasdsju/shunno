@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { BellIcon, MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
+import {
+  BellIcon,
+  HouseIcon,
+  MenuIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+} from "lucide-react";
 import { UserMenu, type UserMenuUser } from "@/components/layout/user-menu";
 import { LanguageToggle } from "@/components/shared/language-toggle";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
@@ -80,6 +86,14 @@ export function StudentTopbar({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <Link
+            href="/"
+            aria-label={t("home")}
+            title={t("home")}
+            className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <HouseIcon aria-hidden="true" className="size-4" />
+          </Link>
           <Link
             href="/dashboard/student/notifications"
             aria-label={

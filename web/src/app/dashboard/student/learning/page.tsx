@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BookOpenIcon,
   CheckIcon,
@@ -23,9 +23,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/student/ui/page-header";
+import { EmptyState } from "@/components/student/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { StatusBadge } from "@/components/student/ui/status-badge";
 import { CourseDialog } from "@/components/student/dialogs/course-dialog";
+import type { ProfileView } from "@/lib/api/types";
+import { fetchProfile } from "@/lib/dashboard-api";
 import { useStudentData } from "@/lib/student/store";
 import type { Course } from "@/lib/student/types";
 import { cn } from "@/lib/utils";
@@ -54,6 +57,23 @@ export default function LearningPage() {
   ) => string;
   const [selectedCourse, setSelectedCourse] =
     useState<Course | null>(null);
+  const [profile, setProfile] = useState<ProfileView | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchProfile()
+      .then((result) => {
+        if (!cancelled) {
+          setProfile(result);
+        }
+      })
+      .catch(() => {
+        // Profile details are optional for the learning view.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const totalLessons = data.courses.reduce(
     (total, course) => total + course.lessons.length,
@@ -70,8 +90,6 @@ export default function LearningPage() {
           (total, course) => total + courseProgress(course),
           0,
         ) / data.courses.length;
-
-  const interests = data.profile.interests.join(", ");
 
   return (
     <div className="space-y-6">
@@ -93,12 +111,16 @@ export default function LearningPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge tone="primary">
-          {tLevels(data.profile.academicLevel)}
-        </StatusBadge>
-        <StatusBadge tone="neutral">{interests}</StatusBadge>
-      </div>
+      {profile?.className || profile?.institution ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {profile.className ? (
+            <StatusBadge tone="primary">{profile.className}</StatusBadge>
+          ) : null}
+          {profile.institution ? (
+            <StatusBadge tone="neutral">{profile.institution}</StatusBadge>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard
@@ -121,8 +143,29 @@ export default function LearningPage() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {data.courses.map((course) => {
+      {data.courses.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={BookOpenIcon}
+            title={t("noCourses")}
+            description={t("noCoursesDescription")}
+            action={
+              <Link
+                href="/question-bank"
+                className={buttonVariants({
+                  size: "sm",
+                  className: "gap-2 rounded-lg",
+                })}
+              >
+                {tActions("practice")}
+                <ArrowRightIcon aria-hidden="true" className="size-3.5" />
+              </Link>
+            }
+          />
+        </Card>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {data.courses.map((course) => {
           const progress = courseProgress(course);
           const Icon = SUBJECT_ICONS[course.subject] ?? BookOpenIcon;
           return (
@@ -186,7 +229,8 @@ export default function LearningPage() {
             </Card>
           );
         })}
-      </div>
+        </div>
+      )}
 
       {selectedCourse ? (
         <CourseDialog
