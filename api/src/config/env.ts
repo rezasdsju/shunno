@@ -29,6 +29,26 @@ const envSchema = z.object({
     .trim()
     .min(1)
     .default('gemini-3.6-flash'),
+  SUPABASE_URL: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.string().trim().url().optional(),
+  ),
+  SUPABASE_PUBLISHABLE_KEY: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.string().trim().min(10).optional(),
+  ),
+  SUPABASE_SECRET_KEY: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.string().trim().min(10).optional(),
+  ),
+  SUPABASE_BUCKET_NAME: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.string().trim().min(1).max(128).optional(),
+  ),
 });
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'silent';
@@ -44,6 +64,10 @@ export type AppConfig = {
   geminiApiKey?: string;
   geminiAiModel: string;
   geminiAiFallbackModel: string;
+  supabaseUrl?: string;
+  supabasePublishableKey?: string;
+  supabaseSecretKey?: string;
+  supabaseBucketName?: string;
 };
 
 function parseAllowedOrigins(rawOrigins: string): string[] {
@@ -94,5 +118,11 @@ export function getConfig(): AppConfig {
     geminiApiKey: env.GEMINI_API_KEY,
     geminiAiModel: env.GEMINI_AI_MODEL,
     geminiAiFallbackModel: env.GEMINI_AI_FALLBACK_MODEL,
+    supabaseUrl: env.SUPABASE_URL
+      ? env.SUPABASE_URL.replace(/\/+$/, '')
+      : undefined,
+    supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY,
+    supabaseSecretKey: env.SUPABASE_SECRET_KEY,
+    supabaseBucketName: env.SUPABASE_BUCKET_NAME,
   };
 }

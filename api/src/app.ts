@@ -24,6 +24,7 @@ import {
   adminNotificationsRouter,
   studentNotificationsRouter,
 } from './modules/notifications/notification.routes.js';
+import { adminNotesRouter, notesRouter } from './modules/notes/note.routes.js';
 import { practiceRouter } from './modules/practice/practice.routes.js';
 import {
   adminProfileRouter,
@@ -59,6 +60,8 @@ function createCorsOptions(allowedOrigins: string[]): CorsOptions {
       'Authorization',
       'X-Request-Id',
       'Idempotency-Key',
+      'X-Note-Meta',
+      'X-Note-Filename',
     ],
     exposedHeaders: ['X-Request-Id'],
     maxAge: 600,
@@ -158,12 +161,14 @@ export function createApp(): Express {
   app.use('/api/v1/practice', practiceRouter);
   app.use('/api/v1/ai', aiRouter);
   app.use('/api/v1/admin/dashboard', adminDashboardRouter);
+  app.use('/api/v1/admin/notes', adminNotesRouter);
   app.use('/api/v1/admin/questions', adminQuestionsRouter);
   app.use('/api/v1/admin/academics', adminAcademicsRouter);
   app.use('/api/v1/admin/overview', adminOverviewRouter);
   app.use('/api/v1/admin/profile', adminProfileRouter);
   app.use('/api/v1/admin/notifications', adminNotificationsRouter);
   app.use('/api/v1/admin/search', adminSearchRouter);
+  app.use('/api/v1/notes', notesRouter);
   app.use('/api/v1/student/dashboard', studentDashboardRouter);
   app.use('/api/v1/student/exams', studentExamsRouter);
   app.use('/api/v1/student/profile', studentProfileRouter);

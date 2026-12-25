@@ -84,6 +84,17 @@ export const ACADEMIC_INDEXES: CollectionIndexes[] = [
       },
     ],
   },
+  {
+    collection: 'notes',
+    indexes: [
+      { key: { status: 1, createdAt: -1 }, name: 'status_created' },
+      {
+        key: { status: 1, subjectId: 1, chapterId: 1 },
+        name: 'status_subject_chapter',
+      },
+      { key: { classId: 1, status: 1 }, name: 'class_status' },
+    ],
+  },
 ];
 
 export async function ensureIndexes(db: Db): Promise<void> {
