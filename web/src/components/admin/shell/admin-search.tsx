@@ -2,17 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
   BookOpenIcon,
-  ClipboardCheckIcon,
   CornerDownLeftIcon,
   FileQuestionIcon,
-  LibraryBigIcon,
+  FolderTreeIcon,
+  RefreshCwIcon,
   SearchIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogDescription,
@@ -21,45 +22,54 @@ import {
 } from "@/components/ui/dialog";
 import {
   ADMIN_NAV_ITEMS,
-  type AdminNavKey,
 } from "@/config/admin-navigation";
-import { localized } from "@/lib/admin/format";
-import { searchText } from "@/lib/admin/selectors";
-import { useAdminStore } from "@/lib/admin/store";
+import { searchAdminDashboard } from "@/lib/dashboard-api";
+import type { AdminSearchResult } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
-type ResultGroup = "pages" | "questions" | "exams" | "students" | "materials";
+type ResultGroup =
+  | "pages"
+  | "questions"
+  | "subjects"
+  | "chapters"
+  | "students";
 
-type SearchResult = {
+type SearchEntry = {
   id: string;
   group: ResultGroup;
   label: string;
   sub: string;
   href: string;
+  icon: LucideIcon;
 };
 
 const GROUP_ICONS: Record<ResultGroup, LucideIcon> = {
   pages: SearchIcon,
   questions: FileQuestionIcon,
-  exams: ClipboardCheckIcon,
+  subjects: BookOpenIcon,
+  chapters: FolderTreeIcon,
   students: UsersIcon,
-  materials: LibraryBigIcon,
-};
-
-const NAV_ICONS: Partial<Record<AdminNavKey, LucideIcon>> = {
-  questions: LibraryBigIcon,
-  exams: ClipboardCheckIcon,
-  students: UsersIcon,
-  materials: BookOpenIcon,
 };
 
 const GROUP_ORDER: ResultGroup[] = [
   "pages",
   "questions",
-  "exams",
+  "subjects",
+  "chapters",
   "students",
-  "materials",
 ];
+
+type SearchStatus = "idle" | "loading" | "ready" | "error";
+
+const DEBOUNCE_MS = 220;
+
+function matches(values: Array<string | null | undefined>, needle: string) {
+  return values
+    .filter(Boolean)
+    .join(" ")
+    .toLocaleLowerCase()
+    .includes(needle);
+}
 
 export function AdminSearch({
   open,
@@ -70,14 +80,16 @@ export function AdminSearch({
 }) {
   const t = useTranslations("Admin.search");
   const tShell = useTranslations("Admin.shell");
-  const tEnums = useTranslations("Admin.enums");
-  const locale = useLocale();
   const router = useRouter();
-  const { questions, exams, students, materials } = useAdminStore();
   const [query, setQuery] = useState("");
+  const [result, setResult] = useState<AdminSearchResult | null>(null);
+  const [status, setStatus] = useState<SearchStatus>("idle");
+  const [retryKey, setRetryKey] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
+  const requestRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const trimmedQuery = query.trim();
 
   useEffect(() => {
     if (!open) {
@@ -87,105 +99,139 @@ export function AdminSearch({
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
-  const results = useMemo<SearchResult[]>(() => {
-    const q = query.trim().toLocaleLowerCase();
-    if (!q) {
+  useEffect(() => {
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    if (!open || !trimmedQuery) {
+      timer = setTimeout(() => {
+        if (!cancelled) {
+          setResult(null);
+          setStatus("idle");
+        }
+      }, 0);
+      return () => {
+        cancelled = true;
+        if (timer) clearTimeout(timer);
+      };
+    }
+
+    timer = setTimeout(() => {
+      if (cancelled) {
+        return;
+      }
+      setResult(null);
+      setStatus("loading");
+      searchAdminDashboard(trimmedQuery)
+        .then((response) => {
+          if (cancelled || requestRef.current !== requestId) {
+            return;
+          }
+          setResult(response);
+          setStatus("ready");
+        })
+        .catch(() => {
+          if (cancelled || requestRef.current !== requestId) {
+            return;
+          }
+          setResult(null);
+          setStatus("error");
+        });
+    }, DEBOUNCE_MS);
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [open, retryKey, trimmedQuery]);
+
+  const results = useMemo<SearchEntry[]>(() => {
+    const needle = trimmedQuery.toLocaleLowerCase();
+    if (!needle) {
       return [];
     }
 
-    const groups: Record<ResultGroup, SearchResult[]> = {
+    const groups: Record<ResultGroup, SearchEntry[]> = {
       pages: [],
       questions: [],
-      exams: [],
+      subjects: [],
+      chapters: [],
       students: [],
-      materials: [],
     };
 
     for (const item of ADMIN_NAV_ITEMS) {
       const label = tShell(`nav.${item.key}`);
       const description = tShell(`navDescriptions.${item.key}`);
-      if (searchText(label, description, item.href).includes(q)) {
+      if (matches([label, description, item.href], needle)) {
         groups.pages.push({
-          id: `page-${item.href}`,
+          id: `page-${item.key}`,
           group: "pages",
           label,
           sub: description,
           href: item.href,
+          icon: item.icon,
         });
       }
     }
 
-    for (const question of questions) {
-      if (
-        searchText(
-          question.code,
-          question.prompt.en,
-          question.prompt.bn,
-          question.tags.join(" "),
-        ).includes(q)
-      ) {
+    if (result) {
+      for (const question of result.data.questions) {
         groups.questions.push({
           id: `question-${question.id}`,
           group: "questions",
-          label: localized(question.prompt, locale),
-          sub: `${question.code} · ${tEnums(`questionType.${question.type}`)}`,
+          label: question.question,
+          sub: [
+            question.subjectName,
+            question.chapterName,
+            question.code,
+          ]
+            .filter(Boolean)
+            .join(" · "),
           href: `/admin/questions/${question.id}`,
+          icon: GROUP_ICONS.questions,
         });
       }
-    }
 
-    for (const exam of exams) {
-      if (
-        searchText(
-          exam.title.en,
-          exam.title.bn,
-          exam.id,
-          tEnums(`examType.${exam.type}`),
-        ).includes(q)
-      ) {
-        groups.exams.push({
-          id: `exam-${exam.id}`,
-          group: "exams",
-          label: localized(exam.title, locale),
-          sub: `${tEnums(`examType.${exam.type}`)} · ${tEnums(`examStatus.${exam.status}`)}`,
-          href: `/admin/exams/${exam.id}`,
+      for (const subject of result.data.subjects) {
+        groups.subjects.push({
+          id: `subject-${subject.id}`,
+          group: "subjects",
+          label: subject.name,
+          sub: `${subject.code} · ${subject.className}`,
+          href: "/admin/academics",
+          icon: GROUP_ICONS.subjects,
         });
       }
-    }
 
-    for (const student of students) {
-      if (searchText(student.name, student.email, student.id).includes(q)) {
+      for (const chapter of result.data.chapters) {
+        groups.chapters.push({
+          id: `chapter-${chapter.id}`,
+          group: "chapters",
+          label: chapter.name,
+          sub: `${chapter.subjectName} · ${chapter.className}`,
+          href: "/admin/academics",
+          icon: GROUP_ICONS.chapters,
+        });
+      }
+
+      for (const student of result.data.students) {
         groups.students.push({
           id: `student-${student.id}`,
           group: "students",
           label: student.name,
-          sub: `${student.email} · ${student.id}`,
+          sub: student.email,
           href: `/admin/students/${student.id}`,
+          icon: GROUP_ICONS.students,
         });
       }
     }
 
-    for (const material of materials) {
-      if (
-        searchText(
-          material.title.en,
-          material.title.bn,
-          material.fileName,
-          material.tags.join(" "),
-        ).includes(q)
-      ) {
-        groups.materials.push({
-          id: `material-${material.id}`,
-          group: "materials",
-          label: localized(material.title, locale),
-          sub: `${tEnums(`materialType.${material.type}`)} · ${material.fileName}`,
-          href: `/admin/materials?preview=${material.id}`,
-        });
-      }
-    }
-
-    return GROUP_ORDER.flatMap((group) => groups[group].slice(0, group === "pages" ? 6 : 5));
-  }, [exams, locale, materials, query, questions, students, tEnums, tShell]);
+    return GROUP_ORDER.flatMap((group) =>
+      groups[group].slice(0, group === "pages" ? 6 : 5),
+    );
+  }, [result, tShell, trimmedQuery]);
 
   useEffect(() => {
     const container = listRef.current;
@@ -198,17 +244,23 @@ export function AdminSearch({
     active?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, results]);
 
+  const effectiveActiveIndex =
+    results.length > 0 ? Math.min(activeIndex, results.length - 1) : 0;
+  const hasQuery = trimmedQuery.length > 0;
+  const showLoading = hasQuery && status === "loading";
+  const showError = hasQuery && status === "error";
+
   const handleQueryChange = (value: string) => {
     setQuery(value);
     setActiveIndex(0);
   };
 
-  const selectResult = (result: SearchResult | undefined) => {
-    if (!result) {
+  const selectResult = (entry: SearchEntry | undefined) => {
+    if (!entry) {
       return;
     }
     onOpenChange(false);
-    router.push(result.href);
+    router.push(entry.href);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -220,7 +272,9 @@ export function AdminSearch({
       setActiveIndex((index) => (index + 1) % results.length);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex((index) => (index - 1 + results.length) % results.length);
+      setActiveIndex(
+        (index) => (index - 1 + results.length) % results.length,
+      );
     } else if (event.key === "Home") {
       event.preventDefault();
       setActiveIndex(0);
@@ -229,16 +283,16 @@ export function AdminSearch({
       setActiveIndex(results.length - 1);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      selectResult(results[activeIndex]);
+      selectResult(results[effectiveActiveIndex]);
     }
   };
 
-  const hasQuery = query.trim().length > 0;
   const rows = useMemo(
     () =>
-      results.map((result, index) => ({
-        result,
-        showHeader: index === 0 || results[index - 1].group !== result.group,
+      results.map((entry, index) => ({
+        entry,
+        showHeader:
+          index === 0 || results[index - 1]?.group !== entry.group,
       })),
     [results],
   );
@@ -250,10 +304,15 @@ export function AdminSearch({
         className="top-[12vh] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 sm:top-[14vh]"
       >
         <DialogTitle className="sr-only">{t("title")}</DialogTitle>
-        <DialogDescription className="sr-only">{t("description")}</DialogDescription>
+        <DialogDescription className="sr-only">
+          {t("description")}
+        </DialogDescription>
 
         <div className="flex items-center gap-2.5 border-b border-border/70 px-4">
-          <SearchIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <SearchIcon
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
           <input
             ref={inputRef}
             value={query}
@@ -274,7 +333,10 @@ export function AdminSearch({
           </button>
         </div>
 
-        <div ref={listRef} className="max-h-[min(26rem,55svh)] overflow-y-auto p-2 [scrollbar-width:thin]">
+        <div
+          ref={listRef}
+          className="max-h-[min(26rem,55svh)] overflow-y-auto p-2 [scrollbar-width:thin]"
+        >
           {!hasQuery ? (
             <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
               <span className="inline-flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
@@ -285,23 +347,54 @@ export function AdminSearch({
                 {t("emptyHint")}
               </p>
             </div>
-          ) : results.length === 0 ? (
+          ) : showError ? (
             <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-              <p className="text-sm font-medium">{t("noResults", { query: query.trim() })}</p>
-              <p className="text-xs text-muted-foreground">{t("noResultsHint")}</p>
+              <p className="text-sm font-medium">{t("error")}</p>
+              <p className="text-xs text-muted-foreground">
+                {t("errorHint")}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                className="mt-1 gap-1.5"
+                onClick={() => setRetryKey((key) => key + 1)}
+              >
+                <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                {t("retry")}
+              </Button>
+            </div>
+          ) : showLoading && results.length === 0 ? (
+            <div className="space-y-2 p-2">
+              <p className="px-2.5 pt-1 pb-0.5 text-[11px] text-muted-foreground">
+                {t("loading")}
+              </p>
+              {[0, 1, 2].map((index) => (
+                <div
+                  key={index}
+                  className="h-12 animate-pulse rounded-xl bg-muted"
+                />
+              ))}
+            </div>
+          ) : results.length === 0 && status === "ready" ? (
+            <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+              <p className="text-sm font-medium">
+                {t("noResults", { query: trimmedQuery })}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t("noResultsHint")}
+              </p>
             </div>
           ) : (
             <div role="listbox" aria-label={t("title")}>
-              {rows.map(({ result, showHeader }, index) => {
-                const Icon = result.group === "pages"
-                  ? NAV_ICONS[ADMIN_NAV_ITEMS.find((item) => item.href === result.href)?.key ?? "overview"] ?? GROUP_ICONS.pages
-                  : GROUP_ICONS[result.group];
-                const active = index === activeIndex;
+              {rows.map(({ entry, showHeader }, index) => {
+                const Icon = entry.icon ?? GROUP_ICONS[entry.group];
+                const active = index === effectiveActiveIndex;
                 return (
-                  <div key={result.id}>
+                  <div key={entry.id}>
                     {showHeader ? (
                       <p className="px-2.5 pt-2.5 pb-1 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                        {t(result.group)}
+                        {t(entry.group)}
                       </p>
                     ) : null}
                     <button
@@ -310,7 +403,7 @@ export function AdminSearch({
                       aria-selected={active}
                       data-search-index={index}
                       onMouseEnter={() => setActiveIndex(index)}
-                      onClick={() => selectResult(result)}
+                      onClick={() => selectResult(entry)}
                       className={cn(
                         "flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left outline-none transition-colors",
                         active ? "bg-primary/10" : "hover:bg-muted",
@@ -328,10 +421,10 @@ export function AdminSearch({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">
-                          {result.label}
+                          {entry.label}
                         </span>
                         <span className="block truncate text-[11px] text-muted-foreground">
-                          {result.sub}
+                          {entry.sub}
                         </span>
                       </span>
                       {active ? (
@@ -350,7 +443,9 @@ export function AdminSearch({
 
         <div className="flex items-center justify-between gap-3 border-t border-border/70 bg-muted/30 px-4 py-2.5 text-[11px] text-muted-foreground">
           <span>{t("hint")}</span>
-          {hasQuery && results.length > 0 ? (
+          {showLoading ? (
+            <span className="shrink-0">{t("loading")}</span>
+          ) : hasQuery && results.length > 0 ? (
             <span className="shrink-0 tabular-nums">
               {t("resultsCount", { count: results.length })}
             </span>
