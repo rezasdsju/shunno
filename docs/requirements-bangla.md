@@ -410,6 +410,22 @@ project এর প্রতিটি button/Click places এর ক্ষেত�
 
 
 
+## 23. Notes & Study Materials Management
+
+- Admin Dashboard-এ Notes Management system implement করতে হবে, যেখানে Admin PDF notes upload, view, update এবং delete করতে পারবে।
+- Notes সম্পর্কিত সব API Express Backend-এ implement করতে হবে।
+- Actual PDF files Supabase Storage-এ এবং file metadata MongoDB-তে সংরক্ষণ করতে হবে।
+- Supabase integration-এর জন্য Backend `.env`-এ থাকা নিচের environment variables ব্যবহার করতে হবে:
+  - `SUPABASE_URL`
+  - `SUPABASE_PUBLISHABLE_KEY`
+  - `SUPABASE_SECRET_KEY`
+  - `SUPABASE_BUCKET_NAME`
+- শুধুমাত্র Admin notes upload, update এবং delete করতে পারবে।
+- Main Navbar এবং Hamburger Menu-তে **Notes** নামে একটি navigation item রাখতে হবে। এতে click করলে user Notes page-এ যেতে পারবে।
+- Logged-in users Notes routes-এ গিয়ে available notes দেখতে, PDF preview করতে এবং download করতে পারবে।
+- Authentication, Authorization, file validation, error handling এবং secure file access নিশ্চিত করতে হবে।
+- বিদ্যমান project architecture ও coding conventions অনুসরণ করতে হবে। Project context অনুযায়ী AI Agent নিজেই Best Practice অনুসরণ করে প্রয়োজনীয় implementation decision নেবে।
+
 ----------------------------------------------------------------
 
 উপরে উল্লেখিত SHUNNO Project-এর সব Requirements পর্যালোচনা করে প্রতিটি Requirement কতটুকু সম্পন্ন হয়েছে, তা Percentage (%) সহ একটি Table-এ দেখাও।
