@@ -50,6 +50,14 @@ import {
   fetchAdminQuestion,
   updateAdminQuestion,
 } from "@/lib/dashboard-api";
+import {
+  VoiceLanguageBar,
+  VoiceMicButton,
+} from "@/components/admin/questions/voice-input-controls";
+import {
+  appendRecognizedText,
+  useSpeechRecognition,
+} from "@/hooks/use-speech-recognition";
 import { cn } from "@/lib/utils";
 
 const QUESTION_TYPES: QuestionType[] = [
@@ -352,6 +360,8 @@ function QuestionEditorForm({
   const [showNewChapter, setShowNewChapter] = useState(false);
   const [newChapterName, setNewChapterName] = useState("");
   const [creatingChapter, setCreatingChapter] = useState(false);
+
+  const speech = useSpeechRecognition(locale === "bn" ? "bn-BD" : "en-US");
 
   const rule = getOptionRule(type);
 
@@ -881,6 +891,17 @@ function QuestionEditorForm({
         <div className="space-y-4">
           <Panel title={t("detailsTitle")} description={t("detailsDesc")}>
             <div className="space-y-4">
+              <VoiceLanguageBar
+                isSupported={speech.isSupported}
+                language={speech.language}
+                onLanguageChange={speech.setLanguage}
+                isListening={speech.isListening}
+                interimTranscript={speech.interimTranscript}
+                error={speech.error}
+                onStop={speech.stop}
+                onClearError={speech.clearError}
+              />
+
               <Field label={t("typeLabel")} hint={t("typeHelp")}>
                 <SegmentedControl<QuestionType>
                   value={type}
@@ -900,18 +921,36 @@ function QuestionEditorForm({
                 error={errors.question}
                 hint={t("questionHint")}
               >
-                <Textarea
-                  id="question-text"
-                  value={questionText}
-                  onChange={(event) => {
-                    setQuestionText(event.target.value);
-                    clearError("question");
-                  }}
-                  placeholder={t("questionPlaceholder")}
-                  rows={5}
-                  maxLength={3000}
-                  aria-invalid={Boolean(errors.question)}
-                />
+                <div className="flex items-start gap-2">
+                  <Textarea
+                    id="question-text"
+                    value={questionText}
+                    onChange={(event) => {
+                      setQuestionText(event.target.value);
+                      clearError("question");
+                    }}
+                    placeholder={t("questionPlaceholder")}
+                    rows={5}
+                    maxLength={3000}
+                    aria-invalid={Boolean(errors.question)}
+                    className="min-w-0 flex-1"
+                  />
+                  <VoiceMicButton
+                    isSupported={speech.isSupported}
+                    isActive={speech.activeFieldId === "question"}
+                    language={speech.language}
+                    fieldLabel={t("questionLabel")}
+                    onClick={() =>
+                      speech.toggle("question", (spoken) => {
+                        setQuestionText((current) =>
+                          appendRecognizedText(current, spoken).slice(0, 3000),
+                        );
+                        clearError("question");
+                      })
+                    }
+                    className="mt-1"
+                  />
+                </div>
               </Field>
               <p className="-mt-2 text-right text-[11px] text-muted-foreground tabular-nums">
                 {questionText.trim().length}/3000
@@ -971,6 +1010,25 @@ function QuestionEditorForm({
                           maxLength={500}
                           aria-invalid={Boolean(errors.options)}
                           className="min-w-0 flex-1"
+                        />
+                        <VoiceMicButton
+                          isSupported={speech.isSupported}
+                          isActive={speech.activeFieldId === `option-${index}`}
+                          language={speech.language}
+                          fieldLabel={`${t("optionPlaceholder")} ${OPTION_LETTERS[index] ?? index + 1}`}
+                          onClick={() =>
+                            speech.toggle(`option-${index}`, (spoken) => {
+                              setAnswer((current) => ({
+                                ...current,
+                                options: current.options.map((opt, optIdx) =>
+                                  optIdx === index
+                                    ? appendRecognizedText(opt, spoken).slice(0, 500)
+                                    : opt,
+                                ),
+                              }));
+                              clearError("options");
+                            })
+                          }
                         />
                         {correct ? (
                           <span className="hidden shrink-0 text-[10px] font-semibold tracking-wide text-emerald-700 uppercase sm:inline dark:text-emerald-300">
@@ -1044,18 +1102,36 @@ function QuestionEditorForm({
               error={errors.explanation}
               hint={t("explanationHint")}
             >
-              <Textarea
-                id="question-explanation"
-                value={explanation}
-                onChange={(event) => {
-                  setExplanation(event.target.value);
-                  clearError("explanation");
-                }}
-                placeholder={t("explanationPlaceholder")}
-                rows={4}
-                maxLength={5000}
-                aria-invalid={Boolean(errors.explanation)}
-              />
+              <div className="flex items-start gap-2">
+                <Textarea
+                  id="question-explanation"
+                  value={explanation}
+                  onChange={(event) => {
+                    setExplanation(event.target.value);
+                    clearError("explanation");
+                  }}
+                  placeholder={t("explanationPlaceholder")}
+                  rows={4}
+                  maxLength={5000}
+                  aria-invalid={Boolean(errors.explanation)}
+                  className="min-w-0 flex-1"
+                />
+                <VoiceMicButton
+                  isSupported={speech.isSupported}
+                  isActive={speech.activeFieldId === "explanation"}
+                  language={speech.language}
+                  fieldLabel={t("explanationLabel")}
+                  onClick={() =>
+                    speech.toggle("explanation", (spoken) => {
+                      setExplanation((current) =>
+                        appendRecognizedText(current, spoken).slice(0, 5000),
+                      );
+                      clearError("explanation");
+                    })
+                  }
+                  className="mt-1"
+                />
+              </div>
             </Field>
             <p className="mt-1.5 text-right text-[11px] text-muted-foreground tabular-nums">
               {explanationLength}/5000
