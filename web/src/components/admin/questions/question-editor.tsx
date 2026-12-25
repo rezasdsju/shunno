@@ -11,6 +11,7 @@ import {
   EyeIcon,
   PlusIcon,
   RefreshCwIcon,
+  RotateCcwIcon,
   SaveIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -375,6 +376,30 @@ function QuestionEditorForm({
       academics.chapters.filter((chapter) => chapter.subjectId === subjectId),
     [academics.chapters, subjectId],
   );
+
+  const resetForm = () => {
+    speech.stop();
+    speech.clearError();
+    const defaultType: QuestionType = existing?.type ?? "mcq";
+    setType(defaultType);
+    setQuestionText(existing?.question ?? "");
+    setAnswer(createAnswerState(defaultType, existing));
+    setExplanation(existing?.explanation ?? "");
+    setDifficulty(existing?.difficulty ?? "medium");
+    setMarksInput(String(existing?.marks ?? 1));
+    setTags(existing?.tags ?? []);
+    setClassId(existing?.classId ?? "");
+    setSubjectId(existing?.subjectId ?? "");
+    setChapterId(existing?.chapterId ?? "");
+    setCode(existing?.code ?? "");
+    setErrors({});
+    setPreviewOpen(false);
+    setShowNewSubject(false);
+    setNewSubjectName("");
+    setShowNewChapter(false);
+    setNewChapterName("");
+    toast.success(tActions("reset"));
+  };
 
   const clearError = (key: keyof FormErrors) => {
     setErrors((current) =>
@@ -821,6 +846,17 @@ function QuestionEditorForm({
         description={existing ? t("descriptionEdit") : t("descriptionNew")}
         actions={
           <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5"
+              disabled={Boolean(saving)}
+              onClick={resetForm}
+            >
+              <RotateCcwIcon aria-hidden="true" />
+              {tActions("reset")}
+            </Button>
             <Button
               variant="outline"
               size="sm"
