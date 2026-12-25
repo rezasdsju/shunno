@@ -98,7 +98,9 @@
       "title": "আজই আপনার পরবর্তী অনুশীলন শুরু করুন",
       "description": "সরাসরি ইনস্ট্যান্ট পরীক্ষায় যান বা আগে প্রশ্নব্যাংক ঘুরে দেখুন। দুটোই অ্যাকাউন্ট ছাড়াই খোলা।",
       "primary": "প্রশ্নব্যাংক দেখুন",
-      "secondary": "ফ্রি অ্যাকাউন্ট খুলুন"
+      "secondary": "ফ্রি অ্যাকাউন্ট খুলুন",
+      "studentDashboard": "শিক্ষার্থী ড্যাশবোর্ড",
+      "adminDashboard": "অ্যাডমিন ড্যাশবোর্ড"
     },
     "ai": {
       "eyebrow": "SHUNNO AI সহায়ক",
@@ -153,6 +155,10 @@
       "searchPlaceholder": "কোনো কীওয়ার্ড বা টপিক লিখুন",
       "difficulty": "কঠিনতা",
       "type": "প্রশ্নের ধরন",
+      "subject": "বিষয়",
+      "allSubjects": "সব বিষয়",
+      "chapter": "অধ্যায়",
+      "allChapters": "সব অধ্যায়",
       "all": "সব",
       "apply": "ফিল্টার প্রয়োগ করুন",
       "reset": "রিসেট"
@@ -504,6 +510,62 @@
     "roles": {
       "admin": "অ্যাডমিনিস্ট্রেটর",
       "student": "শিক্ষার্থী"
+    }
+  },
+  "Common": {
+    "close": "বন্ধ করুন"
+  },
+  "Auth": {
+    "common": {
+      "loadingSession": "সেশন লোড হচ্ছে",
+      "continueWithGoogle": "Google দিয়ে চালিয়ে যান",
+      "or": "অথবা",
+      "googleFailedTitle": "Google সাইন-ইন ব্যর্থ হয়েছে",
+      "googleFailedDescription": "Google সাইন-ইন শুরু করা যায়নি। আবার চেষ্টা করুন।"
+    },
+    "login": {
+      "title": "সাইন ইন",
+      "description": "ইমেইল বা Google দিয়ে আপনার অ্যাকাউন্টে প্রবেশ করুন।",
+      "email": "ইমেইল",
+      "emailPlaceholder": "you@example.com",
+      "emailInvalid": "সঠিক ইমেইল ঠিকানা লিখুন।",
+      "password": "পাসওয়ার্ড",
+      "passwordRequired": "আপনার পাসওয়ার্ড লিখুন।",
+      "submit": "সাইন ইন",
+      "submitting": "সাইন ইন হচ্ছে...",
+      "failedTitle": "সাইন ইন ব্যর্থ হয়েছে",
+      "failedFallback": "ইমেইল ও পাসওয়ার্ড যাচাই করে আবার চেষ্টা করুন।",
+      "failedGeneric": "কিছু ভুল হয়েছে। আবার চেষ্টা করুন।",
+      "successTitle": "সফলভাবে সাইন ইন হয়েছে",
+      "successDescription": "SHUNNO-তে আপনাকে স্বাগতম।",
+      "noAccount": "অ্যাকাউন্ট নেই?",
+      "createOne": "তৈরি করুন"
+    },
+    "register": {
+      "title": "অ্যাকাউন্ট তৈরি করুন",
+      "description": "ইমেইল দিয়ে নিবন্ধন করুন অথবা Google দিয়ে চালিয়ে যান।",
+      "name": "পূর্ণ নাম",
+      "namePlaceholder": "আপনার নাম",
+      "nameRequired": "আপনার নাম লিখুন।",
+      "nameTooLong": "নাম ৮০ অক্ষরের মধ্যে রাখুন।",
+      "email": "ইমেইল",
+      "emailPlaceholder": "you@example.com",
+      "emailInvalid": "সঠিক ইমেইল ঠিকানা লিখুন।",
+      "password": "পাসওয়ার্ড",
+      "passwordMin": "কমপক্ষে ৮ অক্ষর ব্যবহার করুন।",
+      "passwordMax": "পাসওয়ার্ড ১২৮ অক্ষরের মধ্যে রাখুন।",
+      "confirmPassword": "পাসওয়ার্ড নিশ্চিত করুন",
+      "confirmRequired": "আপনার পাসওয়ার্ড নিশ্চিত করুন।",
+      "passwordsMismatch": "পাসওয়ার্ড মেলে না।",
+      "submit": "অ্যাকাউন্ট তৈরি করুন",
+      "submitting": "অ্যাকাউন্ট তৈরি হচ্ছে...",
+      "failedTitle": "অ্যাকাউন্ট তৈরি করা যায়নি",
+      "failedFallback": "তথ্য যাচাই করে আবার চেষ্টা করুন।",
+      "failedGeneric": "কিছু ভুল হয়েছে। আবার চেষ্টা করুন।",
+      "successTitle": "অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে",
+      "successDescription": "আপনাকে শিক্ষার্থী ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে।",
+      "existingAccount": "ইতিমধ্যে অ্যাকাউন্ট আছে?",
+      "signIn": "সাইন ইন"
     }
   }
 }

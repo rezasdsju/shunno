@@ -424,7 +424,7 @@
     },
     "notifications": {
       "title": "Notifications",
-      "description": "Announcements, exam updates, and messages from your SHUNNO account.",
+      "description": "Exam results, profile updates and account notifications for your SHUNNO student account.",
       "all": "All",
       "unread": "Unread",
       "markAllRead": "Mark all as read",
@@ -440,8 +440,22 @@
       "types": {
         "announcement": "Announcement",
         "exam": "Exam update",
-        "message": "Message"
-      }
+        "message": "Message",
+        "exam_result": "Exam result",
+        "exam_submission": "Exam submission",
+        "profile_updated": "Profile update",
+        "question_created": "New question",
+        "system": "System"
+      },
+      "refresh": "Refresh",
+      "open": "Open",
+      "deleteNotification": "Delete notification",
+      "deleted": "Notification deleted.",
+      "loadError": "Could not load notifications",
+      "loadErrorHint": "Check your connection and try again.",
+      "retry": "Try again",
+      "viewAll": "View all notifications",
+      "refreshNotifications": "Refresh notifications"
     },
     "profile": {
       "title": "Profile & Settings",
@@ -513,6 +527,31 @@
       "interestsPlaceholder": "Comma-separated interests",
       "accountDescription": "Sign in with your SHUNNO account to access your saved dashboard workspace.",
       "signOutDescription": "You can sign out from the top bar."
+    },
+    "search": {
+      "title": "Search",
+      "description": "Search dashboard pages, published questions, subjects, chapters, your submitted exams and notifications.",
+      "placeholder": "Search questions, subjects, exams, notifications…",
+      "placeholderShort": "Search…",
+      "shortcut": "Ctrl K",
+      "hint": "Use ↑ ↓ to navigate, Enter to open, Esc to close.",
+      "emptyTitle": "Start typing to search",
+      "emptyHint": "Find questions, subjects, chapters, your submitted exams, notifications or dashboard pages.",
+      "noResults": "No matches for “{query}”",
+      "noResultsHint": "Try a different keyword or check the spelling.",
+      "loading": "Searching…",
+      "error": "Search is unavailable right now",
+      "errorHint": "Check your connection and try again.",
+      "retry": "Try again",
+      "pages": "Pages",
+      "questions": "Questions",
+      "subjects": "Subjects",
+      "chapters": "Chapters",
+      "exams": "Your exams",
+      "notifications": "Notifications",
+      "resultsCount": "{count} results",
+      "questionCount": "{count} questions",
+      "examFallback": "Submitted exam"
     }
   }
 }

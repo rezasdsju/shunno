@@ -98,7 +98,9 @@
       "title": "Start your next practice session today",
       "description": "Jump into an instant exam or explore the question bank first. Both are open without an account.",
       "primary": "Explore the question bank",
-      "secondary": "Create a free account"
+      "secondary": "Create a free account",
+      "studentDashboard": "Student Dashboard",
+      "adminDashboard": "Admin Dashboard"
     },
     "ai": {
       "eyebrow": "SHUNNO AI assistant",
@@ -508,6 +510,62 @@
     "roles": {
       "admin": "Administrator",
       "student": "Student"
+    }
+  },
+  "Common": {
+    "close": "Close"
+  },
+  "Auth": {
+    "common": {
+      "loadingSession": "Loading session",
+      "continueWithGoogle": "Continue with Google",
+      "or": "or",
+      "googleFailedTitle": "Google sign-in failed",
+      "googleFailedDescription": "You could not start Google sign-in. Please try again."
+    },
+    "login": {
+      "title": "Sign in",
+      "description": "Access your account with email or Google.",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "emailInvalid": "Enter a valid email address.",
+      "password": "Password",
+      "passwordRequired": "Enter your password.",
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "failedTitle": "Sign in failed",
+      "failedFallback": "Check your email and password and try again.",
+      "failedGeneric": "Something went wrong. Please try again.",
+      "successTitle": "Signed in successfully",
+      "successDescription": "Welcome back to SHUNNO.",
+      "noAccount": "Don't have an account?",
+      "createOne": "Create one"
+    },
+    "register": {
+      "title": "Create an account",
+      "description": "Register with email or continue with Google.",
+      "name": "Full name",
+      "namePlaceholder": "Your name",
+      "nameRequired": "Enter your name.",
+      "nameTooLong": "Keep your name under 80 characters.",
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "emailInvalid": "Enter a valid email address.",
+      "password": "Password",
+      "passwordMin": "Use at least 8 characters.",
+      "passwordMax": "Keep your password under 128 characters.",
+      "confirmPassword": "Confirm password",
+      "confirmRequired": "Confirm your password.",
+      "passwordsMismatch": "Passwords do not match.",
+      "submit": "Create account",
+      "submitting": "Creating account...",
+      "failedTitle": "Could not create account",
+      "failedFallback": "Check your details and try again.",
+      "failedGeneric": "Something went wrong. Please try again.",
+      "successTitle": "Account created successfully",
+      "successDescription": "Taking you to your student dashboard.",
+      "existingAccount": "Already have an account?",
+      "signIn": "Sign in"
     }
   }
 }
