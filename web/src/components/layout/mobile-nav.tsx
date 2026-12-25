@@ -8,6 +8,7 @@ import {
   BookOpenIcon,
   ChevronRightIcon,
   ClipboardCheckIcon,
+  FileTextIcon,
   HouseIcon,
   LanguagesIcon,
   LayoutDashboardIcon,
@@ -51,6 +52,7 @@ const NAV_ICONS = {
   questionBank: LibraryBigIcon,
   examinations: ClipboardCheckIcon,
   practice: BookOpenIcon,
+  notes: FileTextIcon,
   dashboard: LayoutDashboardIcon,
   adminDashboard: ShieldCheckIcon,
 } as const;

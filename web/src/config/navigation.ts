@@ -8,6 +8,7 @@ export const PUBLIC_NAV_ITEMS = [
   { href: "/question-bank", key: "questionBank" },
   { href: "/examinations", key: "examinations" },
   { href: "/practice", key: "practice" },
+  { href: "/notes", key: "notes" },
 ] as const;
 
 export const NAV_ITEMS = PUBLIC_NAV_ITEMS;
