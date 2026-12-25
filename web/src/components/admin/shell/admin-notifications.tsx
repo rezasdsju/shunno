@@ -1,9 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { BellIcon, CheckCheckIcon, InboxIcon } from "lucide-react";
+import {
+  BellIcon,
+  CheckCheckIcon,
+  InboxIcon,
+  RefreshCwIcon,
+  Trash2Icon,
+} from "lucide-react";
+import { toast } from "sonner";
 import { TimeAgo } from "@/components/admin/ui/time-ago";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,67 +21,150 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { localized } from "@/lib/admin/format";
-import { useAdminStore } from "@/lib/admin/store";
+import {
+  deleteDashboardNotification,
+  fetchDashboardNotifications,
+  markAllDashboardNotificationsRead,
+  markDashboardNotificationRead,
+} from "@/lib/dashboard-api";
+import type { DashboardNotification } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-
-const READ_STORAGE_KEY = "shunno-admin-read-alerts-v1";
-
-const SEVERITY_DOT: Record<string, string> = {
-  low: "bg-sky-500",
-  medium: "bg-amber-500",
-  high: "bg-orange-500",
-  critical: "bg-destructive",
-};
-
-function loadReadIds(): string[] {
-  try {
-    if (typeof window === "undefined") {
-      return [];
-    }
-    const raw = window.localStorage.getItem(READ_STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === "string")
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 export function AdminNotifications() {
   const t = useTranslations("Admin.shell");
   const locale = useLocale();
-  const { alerts } = useAdminStore();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [readIds, setReadIds] = useState<string[]>(() => loadReadIds());
+  const [items, setItems] = useState<DashboardNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [refreshing, setRefreshing] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const persist = (ids: string[]) => {
-    setReadIds(ids);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setRefreshing(true);
+    }
     try {
-      window.localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(ids));
+      const result = await fetchDashboardNotifications("admin");
+      setItems(result.data);
+      setUnreadCount(result.meta.unreadCount);
+      setStatus("ready");
     } catch {
-      // Read state is a convenience; the preview keeps working without storage.
+      if (!silent) {
+        setStatus("error");
+      }
+    } finally {
+      if (!silent) {
+        setRefreshing(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchDashboardNotifications("admin")
+      .then((result) => {
+        if (cancelled) {
+          return;
+        }
+        setItems(result.data);
+        setUnreadCount(result.meta.unreadCount);
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setStatus("error");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) {
+      void load(true);
     }
   };
 
-  const unreadCount = useMemo(() => {
-    const read = new Set(readIds);
-    return alerts.filter((alert) => !read.has(alert.id)).length;
-  }, [alerts, readIds]);
-
-  const markAllRead = () => {
-    persist(alerts.map((alert) => alert.id));
-  };
-
-  const markRead = (id: string) => {
-    if (readIds.includes(id)) {
+  const markRead = async (id: string) => {
+    const current = items.find((item) => item.id === id);
+    if (!current || current.read) {
       return;
     }
-    persist([...readIds, id]);
+    setItems((previous) =>
+      previous.map((item) =>
+        item.id === id ? { ...item, read: true } : item,
+      ),
+    );
+    setUnreadCount((count) => Math.max(0, count - 1));
+    try {
+      const updated = await markDashboardNotificationRead("admin", id);
+      setItems((previous) =>
+        previous.map((item) => (item.id === id ? updated : item)),
+      );
+    } catch {
+      void load(true);
+    }
+  };
+
+  const markAllRead = async () => {
+    if (markingAll || unreadCount === 0) {
+      return;
+    }
+    setMarkingAll(true);
+    try {
+      await markAllDashboardNotificationsRead("admin");
+      setItems((previous) =>
+        previous.map((item) => ({ ...item, read: true })),
+      );
+      setUnreadCount(0);
+      toast.success(t("markAllReadSuccess"));
+    } catch {
+      toast.error(t("loadError"));
+    } finally {
+      setMarkingAll(false);
+    }
+  };
+
+  const remove = async (
+    event: React.MouseEvent<HTMLButtonElement>,
+    item: DashboardNotification,
+  ) => {
+    event.stopPropagation();
+    if (busyId) {
+      return;
+    }
+    setBusyId(item.id);
+    try {
+      await deleteDashboardNotification("admin", item.id);
+      setItems((previous) =>
+        previous.filter((entry) => entry.id !== item.id),
+      );
+      if (!item.read) {
+        setUnreadCount((count) => Math.max(0, count - 1));
+      }
+      toast.success(t("deleted"));
+    } catch {
+      toast.error(t("loadError"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openNotification = (item: DashboardNotification) => {
+    void markRead(item.id);
+    setOpen(false);
+    if (item.href) {
+      router.push(item.href);
+    }
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         render={
           <button
@@ -96,29 +186,70 @@ export function AdminNotifications() {
       </PopoverTrigger>
       <PopoverPortal>
         <PopoverPositioner sideOffset={10} align="end">
-          <PopoverPopup className="w-[min(22rem,calc(100vw-1.5rem))] gap-0 p-0">
+          <PopoverPopup className="w-[min(23rem,calc(100vw-1.5rem))] gap-0 p-0">
             <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
               <div>
                 <p className="text-sm font-semibold">{t("notifications")}</p>
                 <p className="text-[11px] text-muted-foreground">
                   {unreadCount > 0
-                    ? `${unreadCount} ${t("notifications").toLowerCase()}`
+                    ? t("unreadCount", { count: unreadCount })
                     : t("noNotifications")}
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={markAllRead}
-                disabled={unreadCount === 0}
-                className="gap-1 text-[11px]"
-              >
-                <CheckCheckIcon aria-hidden="true" className="size-3.5" />
-                {t("markAllRead")}
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t("refreshNotifications")}
+                  onClick={() => void load()}
+                  disabled={refreshing}
+                >
+                  <RefreshCwIcon
+                    aria-hidden="true"
+                    className={cn("size-3.5", refreshing && "animate-spin")}
+                  />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => void markAllRead()}
+                  disabled={unreadCount === 0 || markingAll}
+                  className="gap-1 text-[11px]"
+                >
+                  <CheckCheckIcon aria-hidden="true" className="size-3.5" />
+                  {t("markAllRead")}
+                </Button>
+              </div>
             </div>
-            {alerts.length === 0 ? (
+            {status === "loading" && items.length === 0 ? (
+              <div className="space-y-2 p-4">
+                {[0, 1, 2].map((index) => (
+                  <div
+                    key={index}
+                    className="h-12 animate-pulse rounded-xl bg-muted"
+                  />
+                ))}
+              </div>
+            ) : status === "error" && items.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+                <p className="text-sm font-medium">{t("loadError")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("loadErrorHint")}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  className="mt-1 gap-1.5"
+                  onClick={() => void load()}
+                >
+                  <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+                  {t("retry")}
+                </Button>
+              </div>
+            ) : items.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
                 <span className="inline-flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                   <InboxIcon aria-hidden="true" className="size-5" />
@@ -130,32 +261,29 @@ export function AdminNotifications() {
               </div>
             ) : (
               <ul className="max-h-96 overflow-y-auto p-1.5 [scrollbar-width:thin]">
-                {alerts.map((alert) => {
-                  const read = readIds.includes(alert.id);
+                {items.map((item) => {
+                  const read = item.read;
                   return (
-                    <li key={alert.id}>
-                      <Link
-                        href={alert.href}
-                        onClick={() => {
-                          markRead(alert.id);
-                          setOpen(false);
-                        }}
+                    <li key={item.id} className="flex items-start gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openNotification(item)}
                         className={cn(
-                          "flex gap-3 rounded-xl px-3 py-2.5 outline-none transition-colors hover:bg-muted focus-visible:bg-muted",
-                          read && "opacity-60",
+                          "flex min-w-0 flex-1 cursor-pointer gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted focus-visible:bg-muted",
+                          read && "opacity-65",
                         )}
                       >
                         <span
                           aria-hidden="true"
                           className={cn(
                             "mt-1.5 size-2 shrink-0 rounded-full",
-                            SEVERITY_DOT[alert.severity] ?? "bg-muted-foreground",
+                            read ? "bg-muted-foreground/40" : "bg-primary",
                           )}
                         />
                         <span className="min-w-0 flex-1 space-y-0.5">
                           <span className="flex items-start justify-between gap-2">
                             <span className="text-xs leading-snug font-medium">
-                              {localized(alert.title, locale)}
+                              {localized(item.title, locale)}
                             </span>
                             {!read ? (
                               <span
@@ -165,14 +293,25 @@ export function AdminNotifications() {
                             ) : null}
                           </span>
                           <span className="block text-[11px] leading-relaxed text-muted-foreground">
-                            {localized(alert.description, locale)}
+                            {localized(item.body, locale)}
                           </span>
                           <TimeAgo
-                            value={alert.time}
+                            value={item.createdAt}
                             className="block text-[10px] text-muted-foreground/80"
                           />
                         </span>
-                      </Link>
+                      </button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t("deleteNotification")}
+                        disabled={busyId === item.id}
+                        onClick={(event) => void remove(event, item)}
+                        className="mt-2 shrink-0 text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2Icon aria-hidden="true" className="size-3.5" />
+                      </Button>
                     </li>
                   );
                 })}
