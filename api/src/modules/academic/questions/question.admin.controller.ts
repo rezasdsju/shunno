@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { getRequestAuth } from '../../../middlewares/internal-auth.js';
+import { notifyQuestionCreated } from '../../notifications/notification.events.js';
 import {
   createAdminQuestion,
   deleteAdminQuestion,
@@ -32,6 +33,7 @@ export async function postAdminQuestion(
   const question = await createAdminQuestion(request.body, {
     userId: auth.userId,
   });
+  await notifyQuestionCreated(question);
   response.status(201).json({ data: question });
 }
 

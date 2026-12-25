@@ -6,6 +6,7 @@ import {
   getRequestAuth,
 } from '../../middlewares/internal-auth.js';
 import { getProfile, saveProfile } from './profile.service.js';
+import { notifyProfileUpdated } from '../notifications/notification.events.js';
 
 async function readProfile(_request: Request, response: Response): Promise<void> {
   const auth = getRequestAuth(response);
@@ -16,6 +17,7 @@ async function readProfile(_request: Request, response: Response): Promise<void>
 async function updateProfile(request: Request, response: Response): Promise<void> {
   const auth = getRequestAuth(response);
   const profile = await saveProfile(auth, request.body);
+  await notifyProfileUpdated(auth, profile.name);
   response.status(200).json({ data: profile });
 }
 

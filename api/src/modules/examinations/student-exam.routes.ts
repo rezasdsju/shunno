@@ -12,6 +12,7 @@ import {
   submitInstantExam,
   type InstantExamOwner,
 } from './instant-exam.service.js';
+import { notifyExamSubmitted } from '../notifications/notification.events.js';
 
 function getStudentOwner(response: Response): InstantExamOwner {
   const auth = getRequestAuth(response);
@@ -52,11 +53,14 @@ studentExamsRouter.get('/:id', async (request: Request, response: Response) => {
 });
 
 studentExamsRouter.put('/:id', async (request: Request, response: Response) => {
+  const owner = getStudentOwner(response);
+  const sessionId = String(request.params.id ?? '');
   const session = await submitInstantExam(
-    request.params.id,
+    sessionId,
     request.body,
     {},
-    getStudentOwner(response),
+    owner,
   );
+  await notifyExamSubmitted(owner, sessionId, session);
   response.status(200).json({ data: session });
 });
