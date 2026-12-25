@@ -349,7 +349,14 @@
         "home": "Home",
         "questionBank": "Question Bank",
         "examinations": "Examinations",
+        "practice": "Practice",
+        "notes": "Notes",
         "ai": "SHUNNO AI"
+      },
+      "company": {
+        "title": "Platform",
+        "about": "About Us",
+        "privacy": "Privacy Policy"
       },
       "account": {
         "title": "Account",
@@ -640,6 +647,159 @@
       "titleRequired": "Please enter a title (at least 2 characters).",
       "fileRequired": "Please select a PDF file to upload.",
       "actionFailed": "Something went wrong. Please try again."
+    }
+  },
+  "About": {
+    "eyebrow": "About SHUNNO",
+    "title": "Focused, structured exam preparation built for real progress.",
+    "description": "SHUNNO (Study Hub for Understanding, Navigating & Nailing Objectives) brings a reviewed question bank, practice tests, server-timed instant examinations, PDF study notes, and AI study support together in one clean bilingual platform.",
+    "mission": {
+      "title": "Our Mission",
+      "description": "Make reliable, distraction-free exam preparation accessible in both Bangla and English—so learners can spend their time understanding concepts and practicing effectively instead of hunting across scattered sources."
+    },
+    "vision": {
+      "title": "Our Vision",
+      "description": "Build a trustworthy study hub where every question, exam score, progress insight, and PDF resource is backed by a real database and designed to help students and job candidates prepare with confidence."
+    },
+    "offerings": {
+      "eyebrow": "What SHUNNO Offers",
+      "title": "Core features live on the platform today",
+      "description": "Every feature below is connected to the live SHUNNO backend and built for real learners.",
+      "items": {
+        "questionBank": {
+          "title": "Question Bank",
+          "description": "Browse published questions by subject, chapter, difficulty, and type. Answer keys and explanations remain hidden during browsing."
+        },
+        "practice": {
+          "title": "Practice Mode",
+          "description": "Select a subject or chapter to load random sets of up to 10 questions per page, submit answers individually, and view explanations immediately."
+        },
+        "examinations": {
+          "title": "Instant Examinations",
+          "description": "Create custom exams (1–50 questions, 1–300 minutes) scored strictly on the server with idempotent submissions and post-exam review."
+        },
+        "notes": {
+          "title": "Notes & PDF Library",
+          "description": "Signed-in learners can browse, preview inline, and download curated PDF study notes stored securely in Supabase Storage."
+        },
+        "ai": {
+          "title": "SHUNNO AI Assistant",
+          "description": "Ask for explanations, practice MCQs, or study plans in English or Bangla powered by Gemini with automatic fallback support."
+        },
+        "dashboards": {
+          "title": "Role-Based Dashboards",
+          "description": "Students get exam statistics, rankings, owned attempts, profiles, and notifications. Admins manage questions, custom subjects/chapters, and PDF notes."
+        }
+      }
+    },
+    "principles": {
+      "eyebrow": "How We Build",
+      "title": "Engineering principles behind SHUNNO",
+      "items": {
+        "realData": {
+          "title": "Database-Driven Content",
+          "description": "Questions, exam sessions, statistics, rankings, profiles, notifications, and note metadata come from MongoDB through validated Express APIs."
+        },
+        "fairScoring": {
+          "title": "Server-Authoritative Fairness",
+          "description": "Correct answers and explanations are redacted on public endpoints and active exams; scoring and timers are enforced on the server."
+        },
+        "bilingual": {
+          "title": "Bilingual & Accessible UI",
+          "description": "Designed with full Bangla and English catalogs, responsive layouts across mobile to desktop, and synchronized Light/Dark themes."
+        }
+      }
+    },
+    "statusNote": {
+      "title": "Transparent Platform Status",
+      "description": "SHUNNO's core learning workflows—Question Bank, Practice, Instant Examinations, Notes & PDF Library, SHUNNO AI, Profiles, Notifications, Search, and Student/Admin overviews—are live and backed by MongoDB and Supabase Storage. Some auxiliary workspace pages in the dashboards continue to evolve as we expand the platform."
+    },
+    "cta": {
+      "title": "Start preparing with clarity today",
+      "description": "Explore published questions, take a timed instant exam, or read our Privacy Policy to learn how we handle your data.",
+      "primary": "Explore Question Bank",
+      "secondary": "Read Privacy Policy"
+    }
+  },
+  "Privacy": {
+    "eyebrow": "Privacy & Security",
+    "title": "Privacy Policy",
+    "description": "This policy explains honestly and clearly what data SHUNNO collects, how it is used, where it is stored, and the security measures protecting your account based on our actual implementation.",
+    "lastUpdated": "Last updated: December 25, 2026",
+    "highlights": {
+      "noSelling": {
+        "title": "No Data Selling",
+        "description": "We never sell or trade your personal information or study activity to third-party advertisers."
+      },
+      "roleProtected": {
+        "title": "Role-Based Access",
+        "description": "Student and administrator APIs are separated and protected by authenticated sessions and server-side RBAC."
+      },
+      "privateNotes": {
+        "title": "Controlled PDF Access",
+        "description": "PDF study notes are streamed through authenticated server routes without exposing internal storage paths."
+      }
+    },
+    "sections": {
+      "collection": {
+        "title": "1. Information We Collect",
+        "intro": "When you use SHUNNO, we collect only the information needed to operate your account and learning features:",
+        "items": {
+          "account": "Account & Authentication: Name, email address, securely hashed password (when registering with email/password), optional Google sign-in identity, and your server-controlled role (student or admin).",
+          "profile": "Optional Profile Information: Display name, profile image URL (or uploaded image), optional class/programme selection, institution, phone number, and bio.",
+          "learning": "Learning Activity: Your instant exam sessions, selected answers, scores, completion times, notifications, and per-user dashboard workspace snapshots.",
+          "ai": "SHUNNO AI Messages: Prompts you choose to send to SHUNNO AI are forwarded through our server proxy to generate study responses. The SHUNNO API does not save a user-linked AI chat history in MongoDB.",
+          "technical": "Technical & Preferences: Authentication session cookies, basic server request logs (request ID, HTTP method, path, status, duration), and local browser preferences for theme (Light/Dark) and language (Bangla/English)."
+        }
+      },
+      "usage": {
+        "title": "2. How We Use Your Information",
+        "items": {
+          "auth": "Verify your identity, maintain secure sessions, and enforce role-based access between student and administrator dashboards.",
+          "personalize": "Provide personalized instant exam suggestions on the home page based on your selected class in your profile.",
+          "exams": "Create server-timed exam attempts, calculate exact-set scores, display post-exam reviews, and compute student statistics and rankings.",
+          "notes": "Allow signed-in users to browse, preview, and download PDF study notes while tracking aggregate download counts.",
+          "notifications": "Deliver in-app event notifications such as exam submissions, exam results, profile updates, and admin question creation."
+        }
+      },
+      "storage": {
+        "title": "3. Storage & Third-Party Services",
+        "intro": "SHUNNO relies on trusted infrastructure services configured strictly on the server side:",
+        "items": {
+          "mongodb": "MongoDB: Primary database storing accounts, sessions, profiles, academic catalogs, questions, exam sessions, notifications, note metadata, and dashboard snapshots.",
+          "supabase": "Supabase Storage: Stores uploaded PDF study note files. Files are fetched server-side using secret credentials and streamed to authenticated users.",
+          "gemini": "Google Gemini API: Processes SHUNNO AI prompts through our server-only API proxy using the configured primary and fallback models.",
+          "imgbb": "ImgBB (Optional Profile Upload): Used only when you upload a local profile image file. You may also provide a direct image URL instead.",
+          "googleOauth": "Google OAuth (Optional): Used only if you choose to sign in with Google."
+        }
+      },
+      "security": {
+        "title": "4. Security Measures",
+        "items": {
+          "bff": "Protected API Boundary: Our Next.js Backend-for-Frontend verifies your Better Auth session and role before forwarding requests with a server-only internal bearer token that is never exposed to the browser.",
+          "redaction": "Answer Key Protection: Public question endpoints and active exam sessions redact correctAnswer, explanation, and answerKey at both database projection and response mapping levels.",
+          "validation": "Strict Validation & Headers: Express enforces Helmet security headers, allowlisted CORS, Zod schema validation, JSON body limits, and hidden framework headers.",
+          "files": "PDF Upload Validation: Uploaded study notes must pass MIME type, %PDF- magic-byte verification, and a 20 MB size limit with sanitized filenames.",
+          "rateLimit": "Rate Limiting: SHUNNO AI requests are rate-limited per IP, and authentication routes enforce Better Auth rate limiting."
+        }
+      },
+      "controls": {
+        "title": "5. Your Controls & Data Retention",
+        "items": {
+          "profile": "You can view and update your profile details and optional class anytime from your Student or Admin Profile page.",
+          "notifications": "You can mark notifications as read, mark all as read, or delete individual notifications.",
+          "sessions": "Authentication sessions expire after 7 days in the database. Signing out ends your active session.",
+          "limitations": "Please note that self-service account deletion, email verification, and automated password-reset flows are not implemented yet."
+        }
+      },
+      "updates": {
+        "title": "6. Updates to This Policy",
+        "description": "As SHUNNO continues to evolve, we may update this Privacy Policy to reflect new features or security improvements. Changes will be posted directly on this page with an updated revision date."
+      }
+    },
+    "cta": {
+      "about": "Learn more about SHUNNO",
+      "home": "Back to Home"
     }
   }
 }
