@@ -723,6 +723,7 @@
   },
   "questionEditor": {
     "titleNew": "নতুন প্রশ্ন",
+    "addNewQuestion": "নতুন প্রশ্ন যোগ করুন",
     "titleEdit": "প্রশ্ন সম্পাদনা",
     "eyebrowNew": "প্রশ্নব্যাংক",
     "eyebrowEdit": "প্রশ্নব্যাংক",

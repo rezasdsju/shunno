@@ -857,6 +857,20 @@ function QuestionEditorForm({
               <RotateCcwIcon aria-hidden="true" />
               {tActions("reset")}
             </Button>
+            {existing ? (
+              <Link
+                href="/admin/questions/new"
+                onClick={() => speech.stop()}
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "h-9 gap-1.5",
+                })}
+              >
+                <PlusIcon aria-hidden="true" />
+                {t("addNewQuestion")}
+              </Link>
+            ) : null}
             <Button
               variant="outline"
               size="sm"

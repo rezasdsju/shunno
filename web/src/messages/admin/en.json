@@ -723,6 +723,7 @@
   },
   "questionEditor": {
     "titleNew": "New question",
+    "addNewQuestion": "Add new question",
     "titleEdit": "Edit question",
     "eyebrowNew": "Question bank",
     "eyebrowEdit": "Question bank",
