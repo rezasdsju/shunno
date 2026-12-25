@@ -26,6 +26,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createInstantExam, fetchInstantExamOptions } from "@/lib/api/client";
+import { authClient } from "@/lib/auth-client";
+import { createOwnedExam } from "@/lib/dashboard-api";
+import { isAdminRole } from "@/lib/roles";
 import type {
   InstantExamOptions,
   InstantExamScope,
@@ -41,6 +44,10 @@ export function ExaminationBuilder() {
   const t = useTranslations("Examinations");
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
+  const userRole = (user as { role?: string | null } | undefined)?.role;
+  const isStudent = Boolean(user) && !isAdminRole(userRole);
   const [options, setOptions] = useState<InstantExamOptions | null>(null);
   const [optionsStatus, setOptionsStatus] = useState<
     "loading" | "ready" | "error"
@@ -331,11 +338,14 @@ export function ExaminationBuilder() {
     setSubmitError(null);
 
     try {
-      const session = await createInstantExam({
+      const input = {
         scope,
         questionCount,
         durationMinutes,
-      });
+      };
+      const session = isStudent
+        ? await createOwnedExam(input)
+        : await createInstantExam(input);
       router.push(`/examinations/${session.id}`);
     } catch (error: unknown) {
       const code =

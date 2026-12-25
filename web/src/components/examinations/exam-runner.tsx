@@ -34,6 +34,12 @@ import {
   fetchInstantExamSession,
   submitInstantExam,
 } from "@/lib/api/client";
+import { authClient } from "@/lib/auth-client";
+import {
+  fetchOwnedExamSession,
+  submitOwnedExam,
+} from "@/lib/dashboard-api";
+import { isAdminRole } from "@/lib/roles";
 import type {
   InstantExamResult,
   InstantExamSession,
@@ -70,6 +76,13 @@ function getOptionLetter(index: number): string {
 
 export function ExamRunner({ sessionId }: { sessionId: string }) {
   const t = useTranslations("Examinations.runner");
+  const {
+    data: authSession,
+    isPending: authPending,
+  } = authClient.useSession();
+  const user = authSession?.user;
+  const userRole = (user as { role?: string | null } | undefined)?.role;
+  const isStudent = Boolean(user) && !isAdminRole(userRole);
   const [session, setSession] = useState<InstantExamSession | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [reloadKey, setReloadKey] = useState(0);
@@ -83,10 +96,18 @@ export function ExamRunner({ sessionId }: { sessionId: string }) {
   const autoSubmittedRef = useRef(false);
 
   useEffect(() => {
+    if (authPending) {
+      return;
+    }
+
     const controller = new AbortController();
     let cancelled = false;
 
-    fetchInstantExamSession(sessionId, { signal: controller.signal })
+    const request = isStudent
+      ? fetchOwnedExamSession(sessionId)
+      : fetchInstantExamSession(sessionId, { signal: controller.signal });
+
+    request
       .then((result) => {
         if (cancelled) {
           return;
@@ -128,7 +149,7 @@ export function ExamRunner({ sessionId }: { sessionId: string }) {
       cancelled = true;
       controller.abort();
     };
-  }, [reloadKey, sessionId, t]);
+  }, [authPending, isStudent, reloadKey, sessionId, t]);
 
   useEffect(() => {
     if (loadState !== "ready" || !session || session.status !== "active") {
@@ -177,7 +198,9 @@ export function ExamRunner({ sessionId }: { sessionId: string }) {
       };
 
       try {
-        const submitted = await submitInstantExam(session.id, payload);
+        const submitted = isStudent
+          ? await submitOwnedExam(session.id, payload)
+          : await submitInstantExam(session.id, payload);
         setSession(submitted);
         setRemainingSeconds(0);
       } catch (error: unknown) {
@@ -211,7 +234,7 @@ export function ExamRunner({ sessionId }: { sessionId: string }) {
         setSubmitting(false);
       }
     },
-    [answers, session, submitting, t],
+    [answers, isStudent, session, submitting, t],
   );
 
   useEffect(() => {
@@ -558,7 +581,9 @@ export function ExamRunner({ sessionId }: { sessionId: string }) {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="muted">{question.subjectName}</Badge>
-                    <Badge variant="muted">{question.chapterName}</Badge>
+                    {question.chapterName ? (
+                      <Badge variant="muted">{question.chapterName}</Badge>
+                    ) : null}
                     <Badge variant="outline">
                       {t("marks", { count: question.marks })}
                     </Badge>
@@ -878,7 +903,9 @@ function ExamResultView({
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <Badge variant="muted">{question.subjectName}</Badge>
-                  <Badge variant="muted">{question.chapterName}</Badge>
+                  {question.chapterName ? (
+                    <Badge variant="muted">{question.chapterName}</Badge>
+                  ) : null}
                 </div>
 
                 <h3 className="mt-3 text-base leading-relaxed font-medium text-foreground">
