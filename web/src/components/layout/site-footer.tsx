@@ -15,6 +15,13 @@ const EXPLORE_LINKS = [
   { href: "/", key: "home" },
   { href: "/question-bank", key: "questionBank" },
   { href: "/examinations", key: "examinations" },
+  { href: "/practice", key: "practice" },
+  { href: "/notes", key: "notes" },
+] as const;
+
+const COMPANY_LINKS = [
+  { href: "/about", key: "about" },
+  { href: "/privacy-policy", key: "privacy" },
 ] as const;
 
 const ACCOUNT_LINKS = [
@@ -38,7 +45,7 @@ export function SiteFooter() {
       />
 
       <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div className="max-w-sm">
             <BrandLogo />
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
@@ -85,6 +92,28 @@ export function SiteFooter() {
             </ul>
           </nav>
 
+          <nav aria-label={t("columns.company.title")}>
+            <h2 className="text-xs font-semibold tracking-[0.16em] text-foreground uppercase">
+              {t("columns.company.title")}
+            </h2>
+            <ul className="mt-4 space-y-2.5">
+              {COMPANY_LINKS.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="group inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {t(`columns.company.${item.key}`)}
+                    <ArrowUpRightIcon
+                      aria-hidden="true"
+                      className="size-3 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-60"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
           <nav aria-label={t("columns.account.title")}>
             <h2 className="text-xs font-semibold tracking-[0.16em] text-foreground uppercase">
               {t("columns.account.title")}
@@ -120,7 +149,21 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col gap-3 border-t border-border/60 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>{t("rights")}</p>
-          <p className="font-medium tracking-wide">{t("note")}</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/about"
+              className="transition-colors hover:text-foreground"
+            >
+              {t("columns.company.about")}
+            </Link>
+            <Link
+              href="/privacy-policy"
+              className="transition-colors hover:text-foreground"
+            >
+              {t("columns.company.privacy")}
+            </Link>
+            <p className="font-medium tracking-wide">{t("note")}</p>
+          </div>
         </div>
       </div>
     </footer>
