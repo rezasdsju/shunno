@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { StudentDataProvider } from "@/lib/student/store";
+import { StudentNotificationsProvider } from "@/lib/student/notifications-context";
 import { StudentShell } from "@/components/student/student-shell";
 import { getServerSession } from "@/lib/auth-guard";
 import { isAdminRole } from "@/lib/roles";
@@ -28,7 +29,9 @@ async function StudentGuard({ children }: { children: ReactNode }) {
 
   return (
     <StudentDataProvider>
-      <StudentShell>{children}</StudentShell>
+      <StudentNotificationsProvider>
+        <StudentShell>{children}</StudentShell>
+      </StudentNotificationsProvider>
     </StudentDataProvider>
   );
 }

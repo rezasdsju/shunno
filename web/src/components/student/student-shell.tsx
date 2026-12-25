@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -11,9 +11,9 @@ import {
   SheetContent,
 } from "@/components/ui/sheet";
 import { buttonVariants } from "@/components/ui/button";
+import { StudentSearch } from "@/components/student/student-search";
 import { StudentSidebar } from "@/components/student/student-sidebar";
 import { StudentTopbar } from "@/components/student/student-topbar";
-import { useStudentData } from "@/lib/student/store";
 import { cn } from "@/lib/utils";
 import { GraduationCapIcon } from "lucide-react";
 
@@ -21,9 +21,10 @@ const SIDEBAR_STORAGE_KEY = "shunno-student-sidebar-collapsed";
 
 export function StudentShell({ children }: { children: ReactNode }) {
   const { data: session, isPending } = authClient.useSession();
-  const { data } = useStudentData();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchNonce, setSearchNonce] = useState(0);
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
@@ -35,7 +36,6 @@ export function StudentShell({ children }: { children: ReactNode }) {
   const tActions = useTranslations("Student.actions");
   const locale = useLocale();
   const user = session?.user ?? null;
-  const unreadCount = data.notifications.filter((item) => !item.read).length;
   const fontClassName = locale === "bn" ? "font-bengali" : "";
 
   const toggleCollapsed = () => {
@@ -52,6 +52,22 @@ export function StudentShell({ children }: { children: ReactNode }) {
       return next;
     });
   };
+
+  const openSearch = useCallback(() => {
+    setSearchNonce((current) => current + 1);
+    setSearchOpen(true);
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   async function handleSignOut() {
     try {
@@ -117,48 +133,56 @@ export function StudentShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-      <div
-        className={cn(
-          "min-h-svh bg-muted/20",
-          fontClassName,
-        )}
-      >
-        <aside
+    <>
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <div
           className={cn(
-            "fixed inset-y-0 left-0 z-30 hidden border-r border-border/70 bg-background lg:block",
-            collapsed ? "w-16" : "w-64",
+            "min-h-svh bg-muted/20",
+            fontClassName,
           )}
         >
-          <StudentSidebar collapsed={collapsed} />
-        </aside>
-
-        <div className={collapsed ? "lg:pl-16" : "lg:pl-64"}>
-          <StudentTopbar
-            user={user}
-            unreadCount={unreadCount}
-            collapsed={collapsed}
-            onToggleCollapsed={toggleCollapsed}
-            onSignOut={handleSignOut}
-          />
-          <main
-            id="main-content"
-            className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          <aside
+            className={cn(
+              "fixed inset-y-0 left-0 z-30 hidden border-r border-border/70 bg-background lg:block",
+              collapsed ? "w-16" : "w-64",
+            )}
           >
-            {children}
-          </main>
-        </div>
+            <StudentSidebar collapsed={collapsed} />
+          </aside>
 
-        <SheetContent
-          side="left"
-          className="w-[min(22rem,90vw)] border-r p-0"
-        >
-          <StudentSidebar
-            onNavigate={() => setMobileOpen(false)}
-            collapsed={false}
-          />
-        </SheetContent>
-      </div>
-    </Sheet>
+          <div className={collapsed ? "lg:pl-16" : "lg:pl-64"}>
+            <StudentTopbar
+              user={user}
+              collapsed={collapsed}
+              onToggleCollapsed={toggleCollapsed}
+              onOpenSearch={openSearch}
+              onSignOut={handleSignOut}
+            />
+            <main
+              id="main-content"
+              className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+            >
+              {children}
+            </main>
+          </div>
+
+          <SheetContent
+            side="left"
+            className="w-[min(22rem,90vw)] border-r p-0"
+          >
+            <StudentSidebar
+              onNavigate={() => setMobileOpen(false)}
+              collapsed={false}
+            />
+          </SheetContent>
+        </div>
+      </Sheet>
+
+      <StudentSearch
+        key={searchNonce}
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+      />
+    </>
   );
 }

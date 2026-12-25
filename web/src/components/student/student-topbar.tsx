@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  BellIcon,
   HouseIcon,
   MenuIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
+  SearchIcon,
 } from "lucide-react";
+import { StudentNotificationsBell } from "@/components/student/student-notifications-bell";
 import { UserMenu, type UserMenuUser } from "@/components/layout/user-menu";
 import { LanguageToggle } from "@/components/shared/language-toggle";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
@@ -20,22 +21,23 @@ import { setStoredLanguage } from "@/lib/language";
 
 type StudentTopbarProps = {
   user: UserMenuUser;
-  unreadCount: number;
   collapsed: boolean;
   onToggleCollapsed: () => void;
+  onOpenSearch: () => void;
   onSignOut: () => void | Promise<void>;
 };
 
 export function StudentTopbar({
   user,
-  unreadCount,
   collapsed,
   onToggleCollapsed,
+  onOpenSearch,
   onSignOut,
 }: StudentTopbarProps) {
   const pathname = usePathname();
   const locale = useLocale();
   const t = useTranslations("Student.topbar");
+  const tSearch = useTranslations("Student.search");
   const tNav = useTranslations("Student.nav");
   const tActions = useTranslations("Student.actions");
   const tRoles = useTranslations("Student.roles");
@@ -86,6 +88,31 @@ export function StudentTopbar({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            aria-label={tSearch("title")}
+            className="hidden h-9 w-44 cursor-pointer items-center gap-2 rounded-lg border border-border/70 bg-background/70 px-2.5 text-left text-xs text-muted-foreground shadow-xs transition-colors outline-none hover:border-primary/25 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex xl:w-56"
+          >
+            <SearchIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">
+              {tSearch("placeholderShort")}
+            </span>
+            <kbd className="hidden shrink-0 rounded border border-border/70 bg-muted/60 px-1.5 py-0.5 font-sans text-[10px] text-muted-foreground xl:inline-block">
+              {tSearch("shortcut")}
+            </kbd>
+          </button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="lg:hidden"
+            aria-label={tSearch("title")}
+            onClick={onOpenSearch}
+          >
+            <SearchIcon aria-hidden="true" className="size-4" />
+          </Button>
+
           <Link
             href="/"
             aria-label={t("home")}
@@ -94,22 +121,8 @@ export function StudentTopbar({
           >
             <HouseIcon aria-hidden="true" className="size-4" />
           </Link>
-          <Link
-            href="/dashboard/student/notifications"
-            aria-label={
-              unreadCount > 0
-                ? `${t("notifications")}, ${unreadCount} ${t("unread")}`
-                : t("notifications")
-            }
-            className="relative inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <BellIcon aria-hidden="true" className="size-4" />
-            {unreadCount > 0 ? (
-              <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary ring-2 ring-background">
-                <span className="sr-only">{unreadCount}</span>
-              </span>
-            ) : null}
-          </Link>
+
+          <StudentNotificationsBell />
 
           <LanguageToggle
             value={locale}
