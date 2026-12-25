@@ -6,6 +6,7 @@ import {
   ArrowRightIcon,
   BookOpenIcon,
   ClipboardCheckIcon,
+  LayoutDashboardIcon,
   LibraryBigIcon,
   SparklesIcon,
   TrendingUpIcon,
@@ -13,10 +14,25 @@ import {
 } from "lucide-react";
 import { HomeAiCallout } from "@/components/home/home-ai-callout";
 import { buttonVariants } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
+import { getDashboardRoute, isAdminRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 export function HomeSections() {
   const t = useTranslations("Home");
+  const { data: session } = authClient.useSession();
+  const user = session?.user ?? null;
+  const userRole = (user as { role?: string | null } | null)?.role ?? null;
+  const isAdmin = user ? isAdminRole(userRole) : false;
+  const ctaSecondaryHref = user
+    ? getDashboardRoute(userRole)
+    : "/register";
+  const ctaSecondaryLabel = user
+    ? isAdmin
+      ? t("cta.adminDashboard")
+      : t("cta.studentDashboard")
+    : t("cta.secondary");
+  const CtaSecondaryIcon = user ? LayoutDashboardIcon : UserPlusIcon;
 
   const features = [
     {
@@ -215,14 +231,17 @@ export function HomeSections() {
                   <ArrowRightIcon aria-hidden="true" className="size-4" />
                 </Link>
                 <Link
-                  href="/register"
+                  href={ctaSecondaryHref}
                   className={cn(
                     buttonVariants({ variant: "outline", size: "lg" }),
                     "h-12 rounded-full border-border/80 bg-background/70 px-6 text-sm font-semibold backdrop-blur transition-all hover:-translate-y-0.5 hover:border-primary/30",
                   )}
                 >
-                  <UserPlusIcon aria-hidden="true" className="size-4 text-primary" />
-                  {t("cta.secondary")}
+                  <CtaSecondaryIcon
+                    aria-hidden="true"
+                    className="size-4 text-primary"
+                  />
+                  {ctaSecondaryLabel}
                 </Link>
               </div>
             </div>
