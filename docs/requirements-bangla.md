@@ -12,7 +12,7 @@
    - Project-এর অন্যান্য Documentation ও প্রয়োজনীয় Files।
 3. Project-এর Architecture, Existing Code Structure, Database Models, API Endpoints এবং Validation Rules বুঝে তারপর Development শুরু করতে হবে।
 4. **`blueprint.md` and `requirements-bangla.md` কখনো পরিবর্তন করা যাবে না।** এটি শুধু পড়া ও Reference হিসেবে ব্যবহার করতে হবে।
-5. Project-এর Development Progress অনুযায়ী অন্যান্য Documentation আপডেট করতে হবে:
+5. Project-এর Development Progress অনুযায়ী অন্যান্য Relevant Documentation files অবশ্যই আপডেট করতে হবে। প্রয়োজন হলে নতুন docs file(.md file) create ও করে ফেলবে:
    - `AGENTS.md`
    - `README.md`
    - `development-progress.md`
@@ -395,7 +395,19 @@ Implementation শেষে Admin ও Student উভয়ের Notification Syste
 
 
 ## 20. Dashboard Search
+
 Verify that the existing Admin Dashboard Search works properly and fix any issues found. Implement Search Functionality in the Student Dashboard also, ensuring it works correctly.
+
+
+## 21. Button Style
+
+project এর প্রতিটি button/Click places এর ক্ষেত্রে cursor pointer থাকতে হবে এবং প্রতি button এ dynamic animation থাকতে হবে।
+
+
+## 22. Search & Filtering Strategy:
+
+প্রজেক্টের অনেক জায়গায় ইতোমধ্যে Search ও Filter functionality implement করা হয়েছে। বর্তমানে থাকা এবং ভবিষ্যতে যোগ হওয়া সব Search ও Filter functionality-এর ক্ষেত্রে AI Agent নিজেই প্রয়োজন অনুযায়ী সবচেয়ে উপযুক্ত পদ্ধতি (Client-side অথবা Server-side) নির্বাচন করবে। প্রয়োজনে আগের implementation পরিবর্তন করতে পারবে, তবে উপযুক্ত থাকলে অপ্রয়োজনীয় পরিবর্তন করবে না। Server-side Search ও Filtering-এর ক্ষেত্রে URL Query Parameters-এর সঙ্গে search ও filter state synchronize করতে হবে, যাতে Browser Address Bar-এ URL স্বয়ংক্রিয়ভাবে update হয়। AI Agent সবসময় Project Context অনুযায়ী Modern and best Engineering Practice অনুসরণ করবে এবং প্রয়োজন বুঝে নিজস্ব বিচার-বিশ্লেষণের মাধ্যমে Implementation-এর সিদ্ধান্ত নেবে।
+
 
 
 ----------------------------------------------------------------

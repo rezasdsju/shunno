@@ -1,26 +1,26 @@
 # SHUNNO — API Documentation
 
-**Status:** Implemented in `api/` (Express.js + TypeScript + MongoDB). The API provides public read academic endpoints, public server-scored instant exam endpoints, liveness/readiness endpoints, and role-protected dashboard workspace endpoints under `/api/v1`. Request IDs, validation, and a consistent error envelope apply across the API.
+**Status:** Implemented in `api/` (Express.js + TypeScript + MongoDB). The API provides public academic, question bank, practice, instant exam and AI endpoints; role-protected admin/student endpoints for dashboards, overview, questions, academics, profiles, notifications, search, student exams and statistics; and health endpoints. Request IDs, Zod validation and a consistent error envelope apply across the API.
 
 ## Base URL
 
 - Local development: `http://localhost:5000`
-- Base URL is configurable with `PORT`; allowed browser origins are configured with `CLIENT_ORIGIN` (comma-separated list, default `http://localhost:3000`).
+- Configurable with `PORT`; allowed browser origins via `CLIENT_ORIGIN` (comma-separated, default `http://localhost:3000`).
 
 ## Conventions
 
 ### Request ID
 
-Every response includes `X-Request-Id`. A client-provided `X-Request-Id` is echoed only when it is 1–128 characters matching `[A-Za-z0-9._:-]`; otherwise the API generates a UUID. Error responses include the same value in `error.requestId`.
+Every response includes `X-Request-Id`. A client-provided `X-Request-Id` is echoed only when it is 1–128 characters matching `[A-Za-z0-9._:-]`; otherwise a UUID is generated. Error responses include the same value in `error.requestId`.
 
 ### Success envelopes
 
-- List endpoints return `{ "data": [...], "meta": { ... } }`.
-- Detail and session endpoints return `{ "data": { ... } }`.
+- List endpoints return `{ "data": [...], "meta": { ... } }` (notifications use `meta.total`/`meta.unreadCount`; practice and search include their own metadata).
+- Detail/session endpoints return `{ "data": { ... } }`.
 - Health endpoints return `{ "data": { ... } }`.
-- `GET /` retains the compatibility shape `{ "message": "SHUNNO API is running" }`.
+- `GET /` retains `{ "message": "SHUNNO API is running" }`.
 
-`meta` for paginated lists:
+Paginated `meta`:
 
 ```json
 {
@@ -48,33 +48,35 @@ Pagination defaults: `page=1`, `limit=20`; maximum `limit=100`.
 }
 ```
 
-Common status/code pairs:
-
 | Status | Code | Meaning |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | Invalid query/path/body input, unknown query/body field, or duplicate/out-of-scope answer |
-| 400 | `INSUFFICIENT_QUESTIONS` | Requested instant-exam question count exceeds available published answerable questions; `details` has `{ available, requested }` |
-| 400 | `BAD_REQUEST` | Malformed JSON body or other body-parser client error |
-| 401 | `UNAUTHORIZED` | Missing/invalid internal bearer token or missing/invalid user context headers |
-| 403 | `FORBIDDEN` | Authenticated internal user role does not match the dashboard route |
+| 400 | `VALIDATION_ERROR` | Invalid query/path/body input, unknown field, or duplicate/out-of-scope answer |
+| 400 | `INSUFFICIENT_QUESTIONS` | Requested instant-exam count exceeds available answerable questions; `details` has `{ available, requested }` |
+| 400 | `BAD_REQUEST` | Malformed JSON body or body-parser client error |
+| 401 | `UNAUTHORIZED` | Missing/invalid internal bearer token or user context headers |
+| 403 | `FORBIDDEN` | Role mismatch on protected routes, or access to another owner's exam session |
 | 404 | `NOT_FOUND` | Unknown route or resource not found |
-| 410 | `EXAM_EXPIRED` | Instant exam submission attempted after `expiresAt` plus the 30-second grace window |
-| 413 | `PAYLOAD_TOO_LARGE` | JSON body exceeds the route body limit (100kb default, 512kb on dashboard paths) |
-| 500 | `INTERNAL_SERVER_ERROR` | Unexpected server failure (details are not exposed) |
-| 503 | `DATABASE_NOT_CONFIGURED` | `MONGODB_URI` is not configured for a database-dependent route |
-| 503 | `AUTH_NOT_CONFIGURED` | `API_INTERNAL_TOKEN` is not configured on the API |
-| 503 | `SERVICE_UNAVAILABLE` | Readiness check timed out or database ping failed |
+| 409 | `DUPLICATE_ACADEMIC_NODE` | Manual class/subject/chapter code already exists |
+| 410 | `EXAM_EXPIRED` | Instant exam submission after `expiresAt` plus 30-second grace |
+| 413 | `PAYLOAD_TOO_LARGE` | JSON body exceeds the route limit (100kb default, 512kb dashboard paths) |
+| 429 | `RATE_LIMITED` | Too many SHUNNO AI requests (30/minute per IP) |
+| 500 | `INTERNAL_SERVER_ERROR` | Unexpected server failure (no internal details exposed) |
+| 502 | `AI_UPSTREAM_ERROR` | Gemini primary and fallback both failed |
+| 503 | `DATABASE_NOT_CONFIGURED` | `MONGODB_URI` not configured for a database-dependent route |
+| 503 | `AUTH_NOT_CONFIGURED` | `API_INTERNAL_TOKEN` not configured on the API |
+| 503 | `AI_NOT_CONFIGURED` | `GEMINI_API_KEY` not configured |
+| 503 | `SERVICE_UNAVAILABLE` | Readiness ping failed/timed out |
 
-### Security and transport behavior
+### Transport/security behavior
 
-- Helmet security headers are applied; `X-Powered-By` is disabled.
-- CORS credentials are enabled only for origins in `CLIENT_ORIGIN`; unknown origins receive no `Access-Control-Allow-Origin` header. Allowed request headers include `Content-Type`, `Authorization`, `X-Request-Id`, and `Idempotency-Key`; `X-Request-Id` is exposed. The web BFF sends `X-User-Id`, `X-User-Role`, and `X-User-Email` server-to-server (CORS does not block server-side calls).
-- JSON request bodies are limited to `100kb` by default and `512kb` only on the exact `/api/v1/admin/dashboard` and `/api/v1/student/dashboard` paths. The web BFF additionally caps forwarded bodies at 600,000 bytes.
-- Request logs are structured JSON and controlled by `LOG_LEVEL` (`debug`, `info`, `warn`, `error`, `silent`).
+- Helmet headers; `X-Powered-By` disabled.
+- CORS allows only origins in `CLIENT_ORIGIN`; allowed headers include `Content-Type`, `Authorization`, `X-Request-Id`, `Idempotency-Key`; `X-Request-Id` is exposed. Internal headers are sent server-to-server by the web BFF.
+- JSON bodies: `100kb` default, `512kb` only on exact `/api/v1/admin/dashboard` and `/api/v1/student/dashboard` paths.
+- Structured JSON request logs controlled by `LOG_LEVEL`.
 
-### Internal dashboard authentication
+### Internal auth (protected routes)
 
-The two dashboard routes are server-to-server endpoints behind the web BFF. They require:
+Protected admin/student routes are server-to-server and require:
 
 ```http
 Authorization: Bearer <API_INTERNAL_TOKEN>
@@ -83,87 +85,31 @@ X-User-Role: admin | student
 X-User-Email: <optional email>
 ```
 
-- The bearer token is compared in constant time to the configured `API_INTERNAL_TOKEN` (minimum 32 characters). If the API has no token configured, it responds `503 AUTH_NOT_CONFIGURED`.
-- `X-User-Id` must be non-empty and at most 128 characters; `X-User-Role` must be `admin` or `student`; otherwise `401 UNAUTHORIZED`.
-- Each dashboard route enforces its matching role (`403 FORBIDDEN` on mismatch). Never expose `API_INTERNAL_TOKEN` to browsers or public clients.
+- Bearer token compared in constant time (minimum 32 characters). Unset token config returns `503 AUTH_NOT_CONFIGURED`; wrong/missing credentials `401`.
+- `X-User-Id` non-empty (max 128 chars); `X-User-Role` `admin` or `student`; otherwise `401`.
+- Each route enforces its role (`403 FORBIDDEN` on mismatch). Never expose `API_INTERNAL_TOKEN` to browsers.
 
 ## Public endpoints
 
-### `GET /`
+### `GET /`, `GET /health`, `GET /health/ready`
 
-API status message; requires no database.
+- `/` returns `{ "message": "SHUNNO API is running" }` without a database.
+- `/health` returns `{ data: { status: "ok", service: "shunno-api", timestamp } }`.
+- `/health/ready` pings MongoDB (2.5s timeout): `200` with `{ data: { status: "ready", service, checks: { database: "up" }, timestamp } }`, or `503 DATABASE_NOT_CONFIGURED` / `503 SERVICE_UNAVAILABLE`.
 
-```json
-{ "message": "SHUNNO API is running" }
-```
+### Academic catalogs
 
-### `GET /health`
-
-Liveness check; does not require MongoDB.
-
-```json
-{
-  "data": {
-    "status": "ok",
-    "service": "shunno-api",
-    "timestamp": "2026-12-23T00:00:00.000Z"
-  }
-}
-```
-
-### `GET /health/ready`
-
-Checks that MongoDB is configured and answers a `ping` within 2.5 seconds.
-
-- Ready: `200` with `data: { status: "ready", service: "shunno-api", checks: { database: "up" }, timestamp }`
-- Not configured: `503` with `error.code = "DATABASE_NOT_CONFIGURED"`
-- Ping failure/timeout: `503` with `error.code = "SERVICE_UNAVAILABLE"`
-
-### `GET /api/v1/classes`
-
-Returns active classes sorted by name, then id.
-
-Query parameters:
-
-| Param | Type | Notes |
-| --- | --- | --- |
-| `page`, `limit` | integer | Pagination as above |
-| `level` | `primary` \| `secondary` \| `higher_secondary` | Optional |
-| `q` | string (max 100) | Case-insensitive search over `name` and `code` |
-
-Public item shape: `{ id, name, code, level }`.
-
-### `GET /api/v1/subjects`
-
-Returns active subjects sorted by name, then id.
-
-Query parameters: `page`, `limit`, `classId` (24-char ObjectId hex), and `q` (max 100; searches `name` and `code`).
-
-Public item shape: `{ id, name, code, classId, className, classCode }`.
-
-### `GET /api/v1/chapters`
-
-Returns active chapters sorted by name, then id.
-
-Query parameters: `page`, `limit`, `classId`, `subjectId` (24-char ObjectId hex), and `q` (max 100; searches `name` and `code`).
-
-Public item shape: `{ id, name, code, classId, className, classCode, subjectId, subjectName, subjectCode }`.
+- `GET /api/v1/classes` — active classes sorted by name. Query: `page`, `limit`, `level` (`primary` | `secondary` | `higher_secondary` | `competitive_exam`), `q` (max 100; searches `name`/`code`). Item: `{ id, name, code, level }`.
+- `GET /api/v1/subjects` — active subjects sorted by name. Query: `page`, `limit`, `classId`, `q`. Item: `{ id, name, code, classId, className, classCode }`.
+- `GET /api/v1/chapters` — active chapters sorted by name. Query: `page`, `limit`, `classId`, `subjectId`, `q`. Item: `{ id, name, code, classId, className, classCode, subjectId, subjectName, subjectCode }`.
 
 ### `GET /api/v1/questions`
 
-Returns public questions with status `active` or `published`, sorted by `question`, then id. Draft, review, inactive, and archived questions are never returned.
+Returns only `active`/`published` questions, sorted by question then id; draft/review/inactive/archived are excluded.
 
-Query parameters:
+Query (strict): `page`, `limit`, `classId`, `subjectId`, `chapterId`, `type` (`mcq` | `single_choice` | `multiple_choice` | `true_false`), `difficulty` (`easy` | `medium` | `hard`), `q` (max 100, regex-escaped).
 
-| Param | Type | Notes |
-| --- | --- | --- |
-| `page`, `limit` | integer | Pagination as above |
-| `classId`, `subjectId`, `chapterId` | 24-char ObjectId hex | Optional filters |
-| `type` | `mcq` \| `single_choice` \| `multiple_choice` \| `true_false` | Optional |
-| `difficulty` | `easy` \| `medium` \| `hard` | Optional |
-| `q` | string (max 100) | Case-insensitive, regex-escaped search over `question` |
-
-Public item shape (allowlist DTO):
+Public item allowlist DTO:
 
 ```json
 {
@@ -182,37 +128,119 @@ Public item shape (allowlist DTO):
 }
 ```
 
-`correctAnswer` and `explanation` are excluded by both the MongoDB query projection and the DTO mapper, so they cannot leak in public payloads. `status` and internal fields are also omitted.
+`chapterId`/`chapterName` may be `null` for questions without a chapter. `correctAnswer` and `explanation` are excluded by MongoDB projection and DTO allowlist.
 
 ### `GET /api/v1/questions/:id`
 
-Returns one public question by 24-char ObjectId hex.
+Returns one public question by 24-char ObjectId. `400 VALIDATION_ERROR` for malformed id; `404 NOT_FOUND` when missing or not public.
 
-- `200`: `{ "data": PublicQuestion }`
-- `400`: `VALIDATION_ERROR` for malformed id
-- `404`: `NOT_FOUND` when the question is missing or not in `active`/`published` status
+## Practice endpoints
 
-## Instant examination endpoints
+Public. Only published/active answerable questions (at least one resolvable correct option) are used.
 
-Instant exams are public and server-authoritative. Only published (`active`/`published`) questions that have at least one resolvable correct option index are eligible. Question order is shuffled when a session is created. Active sessions snapshot public question DTOs (no answer key); scored review details are returned only once submitted.
-
-### `GET /api/v1/exams/instant/options`
-
-Returns available subjects and chapters sorted by name, each with a count of published, answerable questions.
+### `GET /api/v1/practice/options`
 
 ```json
 {
   "data": {
     "subjects": [
-      { "id": "65f...", "name": "Physics", "questionCount": 5 }
+      { "id": "65f...", "name": "English", "classId": "65f...", "className": "Government Job Preparation", "questionCount": 60 }
     ],
     "chapters": [
+      { "id": "65f...", "name": "Appropriate Preposition", "subjectId": "65f...", "subjectName": "English", "questionCount": 4 }
+    ]
+  }
+}
+```
+
+### `GET /api/v1/practice/questions`
+
+Query (strict): `subjectId` and/or `chapterId` required (plus optional `classId`), `limit` 1–10 default 10, `exclude` comma-separated question ids (max 200 ids, string max 6000 chars).
+
+Returns a random page:
+
+```json
+{
+  "data": [ /* PublicQuestion items */ ],
+  "meta": {
+    "subjectId": "65f...",
+    "chapterId": "65f...",
+    "limit": 10,
+    "available": 60,
+    "remaining": 50,
+    "hasMore": true
+  }
+}
+```
+
+`subjectId`/`chapterId` appear in `meta` only when supplied. `available` is the total answerable count for the filter; `remaining` excludes already-seen and selected questions.
+
+### `POST /api/v1/practice/questions/:id/answer`
+
+Immediate answer review for one public question. Body (strict):
+
+```json
+{ "selectedIndexes": [1] }
+```
+
+`selectedIndexes`: 1–10 integers from 0 to 50; deduplicated/sorted server-side; out-of-range indexes return `400 VALIDATION_ERROR`; unknown/non-public question returns `404 NOT_FOUND`.
+
+Response:
+
+```json
+{
+  "data": {
+    "questionId": "65f...",
+    "selectedIndexes": [1],
+    "correctIndexes": [1],
+    "correct": true,
+    "explanation": "Detailed explanation..."
+  }
+}
+```
+
+This dedicated review endpoint and submitted exam reviews are the only places correct answers/explanations are exposed.
+
+## Instant examination endpoints
+
+Instant exams are public and server-authoritative. Create/fetch/submit routes also run `optionalInternalAuth`: when valid internal auth headers are present, ownership (`ownerId`, `ownerRole`) is attached. An owned session is only accessible to its owner (`403 FORBIDDEN` otherwise, including anonymous callers). Submitting an anonymous session with an owner attributes it; resubmitting an owned session keeps the original owner.
+
+### `GET /api/v1/exams/instant/options`
+
+Returns published answerable subjects and chapters sorted by name with question counts:
+
+```json
+{
+  "data": {
+    "subjects": [{ "id": "65f...", "name": "Physics", "questionCount": 5 }],
+    "chapters": [
+      { "id": "65f...", "name": "Motion", "subjectId": "65f...", "subjectName": "Physics", "questionCount": 5 }
+    ]
+  }
+}
+```
+
+### `GET /api/v1/exams/instant/suggestions`
+
+Query (strict): `classId` (optional ObjectId), `limit` (1–20 default 6).
+
+Groups published answerable questions by chapter. When a requested `classId` has matching chapters (`matchedClass: true`) suggestions come from that class; otherwise all classes are used. Sorted by question count then chapter name; `recommendedCount = min(10, questionCount)`.
+
+```json
+{
+  "data": {
+    "requestedClassId": "65f...",
+    "matchedClass": true,
+    "suggestions": [
       {
-        "id": "65f...",
-        "name": "Motion",
+        "chapterId": "65f...",
+        "chapterName": "Appropriate Preposition",
         "subjectId": "65f...",
-        "subjectName": "Physics",
-        "questionCount": 5
+        "subjectName": "English",
+        "classId": "65f...",
+        "className": "Government Job Preparation",
+        "questionCount": 4,
+        "recommendedCount": 4
       }
     ]
   }
@@ -221,9 +249,7 @@ Returns available subjects and chapters sorted by name, each with a count of pub
 
 ### `POST /api/v1/exams/instant`
 
-Creates a timed exam session.
-
-Request body (strict):
+Body (strict):
 
 ```json
 {
@@ -233,15 +259,12 @@ Request body (strict):
 }
 ```
 
-- `scope` is either `{ "type": "subject", "subjectId": "<ObjectId>" }` or `{ "type": "chapters", "chapterIds": ["<ObjectId>", "..."] }` (1–50 chapter ids; duplicates are removed).
-- `questionCount` is an integer from `1` to `50`.
-- `durationMinutes` is optional, integer `1`–`300`; when omitted it defaults to `questionCount` (one minute per question).
-- Responses:
-  - `201`: `{ "data": InstantExamSession }` with `status: "active"`.
-  - `400 VALIDATION_ERROR` for invalid input/unknown fields.
-  - `400 INSUFFICIENT_QUESTIONS` when fewer than `questionCount` answerable questions match the scope (`details: { available, requested }`).
+- `scope`: `{ "type": "subject", "subjectId": "<ObjectId>" }` or `{ "type": "chapters", "chapterIds": ["<ObjectId>", "..."] }` (1–50 ids, duplicates removed).
+- `questionCount`: integer 1–50.
+- `durationMinutes`: optional integer 1–300; defaults to `questionCount` (one minute per question).
+- Responses: `201 { data: InstantExamSession }` (`status: "active"`); `400 VALIDATION_ERROR`; `400 INSUFFICIENT_QUESTIONS` with `details: { available, requested }`.
 
-Session view (active):
+Active session view:
 
 ```json
 {
@@ -252,40 +275,19 @@ Session view (active):
   "startedAt": "2026-12-23T00:00:00.000Z",
   "expiresAt": "2026-12-23T00:10:00.000Z",
   "serverTime": "2026-12-23T00:00:00.000Z",
-  "questions": [
-    {
-      "id": "65f...",
-      "classId": "65f...",
-      "className": "Class 10",
-      "subjectId": "65f...",
-      "subjectName": "Physics",
-      "chapterId": "65f...",
-      "chapterName": "Motion",
-      "type": "mcq",
-      "question": "What is speed?",
-      "options": ["Distance / time", "Time / distance"],
-      "difficulty": "easy",
-      "marks": 1
-    }
-  ]
+  "questions": [ /* PublicQuestion snapshots */ ]
 }
 ```
 
-Active session questions use the public question DTO and never include `correctAnswer`, `explanation`, or `answerKey`. The internal answer key stays in `exam_sessions.answerKey` server-side only.
+The session view contains only `id`, `status`, `durationMinutes`, `durationSeconds`, `startedAt`, `expiresAt`, `serverTime`, `questions`, and (once submitted) `result`. It does not expose `scope`, `questionCount`, `ownerId`, `submittedAt`, `correctAnswer`, `explanation`, or `answerKey`.
 
 ### `GET /api/v1/exams/instant/:id`
 
-Returns a session by 24-char ObjectId hex.
-
-- `200`: `{ "data": InstantExamSession }` (`status: "active"` while in progress, or `status: "submitted"` with `result` after submission).
-- `400 VALIDATION_ERROR` for malformed id.
-- `404 NOT_FOUND` when the session does not exist.
+Returns the session (`active` or `submitted` with `result`). `400 VALIDATION_ERROR` for malformed id; `404 NOT_FOUND`; `403 FORBIDDEN` when the session is owned by another user.
 
 ### `POST /api/v1/exams/instant/:id/submit`
 
-Submits answers and scores them on the server.
-
-Request body (strict):
+Body (strict):
 
 ```json
 {
@@ -295,13 +297,12 @@ Request body (strict):
 }
 ```
 
-- `answers` may contain up to 50 entries; each `questionId` must belong to the session and appear at most once; `selectedIndexes` are integers `0`–`50` with at most 20 entries (deduplicated/sorted server-side) and must be within that question's option range. Invalid/duplicate/out-of-range entries return `400 VALIDATION_ERROR`.
-- Unanswered questions simply score zero; omit them from `answers`.
-- Scoring is exact-set per question: selected indexes must match the stored correct indexes exactly (order-independent after sorting); correct questions earn their `marks`, otherwise `0`.
-- `percent` = `score / totalMarks * 100` rounded to 2 decimal places (0 when total marks is 0). `timeSpentSeconds` is the elapsed time clamped to `[0, durationSeconds]`.
-- Submission is idempotent: repeating submit for an already submitted session returns the stored result without recomputing (`200`), even with a different/empty body payload that still passes validation.
-- If the current time is more than `expiresAt + 30 seconds`, returns `410 EXAM_EXPIRED` and does not modify the session.
-- Returns `200` with `{ "data": InstantExamSession }`, `status: "submitted"`, and `result`:
+- Up to 50 answers; each `questionId` must belong to the session once; `selectedIndexes` integers 0–50 (max 20 entries, deduplicated/sorted server-side) within option range. Invalid/duplicate/out-of-range return `400 VALIDATION_ERROR`.
+- Unanswered questions score 0; omit them.
+- Exact-set scoring per question; correct earns `marks`, otherwise 0. `percent = score / totalMarks * 100` rounded to 2 decimals; `timeSpentSeconds` clamped to `[0, durationSeconds]`.
+- Idempotent: already-submitted sessions return the stored result (`200`) without recomputation.
+- Beyond `expiresAt + 30s` returns `410 EXAM_EXPIRED` without modifying the session.
+- `200` with `{ data: InstantExamSession }`, `status: "submitted"`, and `result`:
 
 ```json
 {
@@ -324,46 +325,196 @@ Request body (strict):
 }
 ```
 
-The submitted `result.answers` array includes review fields (`correctIndexes`, `correct`, `marksAwarded`, optional `explanation`) and a per-question entry for every session question (with empty `selectedIndexes` when unanswered). These keys appear only after submission.
+`result.answers` includes one entry per session question (unanswered have empty `selectedIndexes`); review fields appear only after submission.
 
-## Protected dashboard endpoints
+## SHUNNO AI
 
-All routes below require the internal auth headers described above and respond with `401`/`403`/`503 AUTH_NOT_CONFIGURED` on auth failures.
+### `POST /api/v1/ai/chat`
 
-### `GET /api/v1/admin/dashboard`
+Public. Body (strict):
 
-Admin role only. Returns the admin workspace snapshot for `X-User-Id`:
+```json
+{
+  "messages": [
+    { "role": "user", "content": "Explain photosynthesis in Bangla." }
+  ]
+}
+```
+
+- `messages`: 1–20 entries, each `{ role: "user" | "assistant", content: 1–4000 chars }`; the last message must be from `user` (otherwise `400 VALIDATION_ERROR`).
+- Server calls Gemini using `GEMINI_AI_MODEL`; if that fails, tries `GEMINI_AI_FALLBACK_MODEL` (when different); both failing returns `502 AI_UPSTREAM_ERROR`. Missing key returns `503 AI_NOT_CONFIGURED`.
+- In-memory rate limit: 30 requests/minute per IP → `429 RATE_LIMITED`.
+- Response: `{ "data": { "reply": "...", "model": "gemini-3.5-flash-lite", "fallbackUsed": false } }`.
+
+## Protected Admin endpoints (`/api/v1/admin/*`, role `admin`)
+
+### Dashboards
+
+- `GET /api/v1/admin/dashboard` → `{ data: { state: object | null, updatedAt: string | null } }` for `X-User-Id`.
+- `PUT /api/v1/admin/dashboard` — body `{ state }` (strict envelope; allowed keys: optional `version`, record `settings`, arrays `questions`, `academicNodes`, `exams`, `attempts`, `submissions`, `students`, `materials`, `reports`, `announcements`, `team`, `auditLogs`, `activities`, `alerts`, `registrations`, `participation`, `engagement`, `difficultyMix`; array items are opaque). Returns `200 { data: { updatedAt } }`; 512kb limit.
+
+### `GET /api/v1/admin/overview`
+
+DB-backed overview (redacted — no answers/explanations):
 
 ```json
 {
   "data": {
-    "state": null,
-    "updatedAt": null
+    "counts": {
+      "questions": { "total": 0, "published": 0, "draft": 0, "review": 0, "archived": 0, "active": 0, "inactive": 0 },
+      "subjects": 0, "chapters": 0, "classes": 0, "students": 0, "admins": 0,
+      "examSessions": { "total": 0, "submitted": 0, "active": 0 }
+    },
+    "difficultyMix": { "easy": 0, "medium": 0, "hard": 0 },
+    "recentQuestions": [
+      { "id": "65f...", "question": "...", "subjectName": "Physics", "chapterName": "Motion", "difficulty": "easy", "status": "published", "updatedAt": "..." }
+    ],
+    "recentSubmissions": [
+      { "sessionId": "65f...", "ownerName": "Student Name", "submittedAt": "...", "percent": 80, "score": 4, "totalMarks": 5, "correctCount": 4, "totalCount": 5 }
+    ],
+    "topSubjects": [
+      { "id": "65f...", "name": "Physics", "code": "PHY", "questionCount": 10 }
+    ]
   }
 }
 ```
 
-When saved, `state` is the stored workspace object and `updatedAt` is an ISO timestamp.
+### Question CRUD
 
-### `PUT /api/v1/admin/dashboard`
+- `GET /api/v1/admin/questions` — query (strict): `page`, `limit`, `classId`, `subjectId`, `chapterId`, `status` (`active` | `inactive` | `draft` | `review` | `published` | `archived`), `type`, `difficulty`, `q` (max 100; searches question/code/tags). Sorted by `updatedAt` desc. Returns paginated `AdminQuestion` including `correctIndexes`, `explanation`, `status`, `tags`, optional `code`/`createdBy`/`createdAt`/`updatedAt`.
+- `POST /api/v1/admin/questions` — strict body:
+  - `classId`, `subjectId` (required ObjectIds, must exist); `chapterId` optional ObjectId or `null`/empty (must belong to subject when provided; stored `null` when absent);
+  - `type` default `mcq`; `question` 5–3000 chars; `options` 2–6 strings (1–500 chars each); `correctIndexes` 1–6 integers 0–5 (deduplicated/sorted, validated against options and type — multiple-choice allows multiple, others require one); `explanation` 10–5000 chars; `difficulty` default `medium`; `marks` integer 1–100 default 1; `status` optional; `code` optional max 60; `tags` optional up to 20 strings (1–40 chars, default `[]`).
+  - Rejects duplicate question content (`dedupeKey`) and invalid answer shapes with `400 VALIDATION_ERROR`. Creates the question, returns `201 { data: AdminQuestion }`, and creates `question_created` notifications for all admins.
+- `GET /api/v1/admin/questions/:id` — single question or `404`; `400` malformed id.
+- `PUT`/`PATCH /api/v1/admin/questions/:id` — same strict input validation; updates class/subject/chapter denormalized names and timestamps; returns `200 { data: AdminQuestion }`.
+- `DELETE /api/v1/admin/questions/:id` — deletes; returns `200 { data: { id, deleted: true } }` or `404`.
 
-Admin role only. Body must be `{ "state": <admin workspace object> }` (strict envelope; unknown top-level fields rejected). The admin state must contain only the allowed workspace keys (`version` optional, `questions`, `academicNodes`, `exams`, `attempts`, `submissions`, `students`, `materials`, `reports`, `announcements`, `team`, `auditLogs`, `settings`, `activities`, `alerts`, `registrations`, `participation`, `engagement`, `difficultyMix`) with the expected array/record types. Saves/upserts per user and returns `200`:
+### Admin academics
+
+- `GET /api/v1/admin/academics` → `{ data: { classes: [...], subjects: [...], chapters: [...] } }` — all nodes regardless of status, sorted by name, with ObjectIds serialized as strings.
+- `POST /api/v1/admin/academics` — custom creation (strict):
+  - `{ "kind": "subject", "classId": "<ObjectId>", "name": "2–160 chars" }`
+  - `{ "kind": "chapter", "subjectId": "<ObjectId>", "name": "2–160 chars" }`
+  - Parent must exist (`400 VALIDATION_ERROR` otherwise). Case-insensitive duplicate name in the same parent returns the existing item with `200`; new items get an auto-generated unique uppercase code and return `201` with the serialized document. Subjects are created `status: "active"` with denormalized class fields; chapters inherit class and subject denormalized fields.
+- `POST /api/v1/admin/academics/classes` — `{ name, code (uppercase 2–60), level }`.
+- `POST /api/v1/admin/academics/subjects` — `{ classId, name, code }`.
+- `POST /api/v1/admin/academics/chapters` — `{ subjectId, name, code }`.
+  Manual creation rejects duplicate codes with `409 DUPLICATE_ACADEMIC_NODE`; returns `201`.
+
+### Profile
+
+- `GET /api/v1/admin/profile` → `{ data: ProfileView }`.
+- `PUT /api/v1/admin/profile` — strict body: `name` (1–120 required), `image` (http/https URL max 2048 or `null`, optional), `classId` (ObjectId or `null`/empty, optional; must exist in `classes`), `institution` (max 200 default `""`), `phone` (max 30 default `""`), `bio` (max 500 default `""`). Email and role are not editable (unknown fields rejected). Returns `200 { data: ProfileView }` and creates a `profile_updated` notification.
+
+`ProfileView`: `{ userId, role, name, email, image, classId, className, classCode, institution, phone, bio, updatedAt }`. GET returns derived defaults when no profile document exists yet.
+
+### Notifications
+
+- `GET /api/v1/admin/notifications?filter=all|unread` (strict query; default `all`) → `{ data: NotificationView[], meta: { total, unreadCount } }`; latest 100 sorted by `createdAt` desc, scoped to the authenticated admin.
+- `PUT /api/v1/admin/notifications` — body `{ "action": "mark-all-read" }`; marks all own unread notifications read; returns `{ data: { modifiedCount } }`.
+- `PATCH /api/v1/admin/notifications/:id` — marks one own notification read; returns `{ data: NotificationView }`; `404` when missing/not owned.
+- `DELETE /api/v1/admin/notifications/:id` — deletes one own notification; returns `{ data: { id, deleted: true } }`; `404` otherwise.
+
+`NotificationView`: `{ id, type, title: { en, bn }, body: { en, bn }, href, read, readAt, createdAt }`.
+
+### `GET /api/v1/admin/search?q=`
+
+Strict `q` 1–100 chars. Returns:
 
 ```json
-{ "data": { "updatedAt": "2026-12-23T00:00:00.000Z" } }
+{
+  "data": { "query": "...", "questions": [], "subjects": [], "chapters": [], "students": [] },
+  "meta": { "query": "...", "counts": { "questions": 0, "subjects": 0, "chapters": 0, "students": 0 } }
+}
 ```
 
-Body limit on this exact path is `512kb`.
+Questions include id/question/subject/chapter/difficulty/status; subjects/chapters include name/code/parent names; students include id/name/email.
 
-### `GET /api/v1/student/dashboard`
+## Protected Student endpoints (`/api/v1/student/*`, role `student`)
 
-Student role only. Returns `{ "data": { "state": <student workspace object> | null, "updatedAt": string | null } }` for `X-User-Id`.
+### Dashboard workspace
 
-### `PUT /api/v1/student/dashboard`
+- `GET /api/v1/student/dashboard` → `{ data: { state: object | null, updatedAt: string | null } }`.
+- `PUT /api/v1/student/dashboard` — body `{ state }` (strict; allowed keys: record `profile`; arrays `courses`, `questions`, `materials`, `tests`, `exams`, `results`, `attempts`, `notifications`, `activities`, `performance`, and string arrays `bookmarkedQuestionIds`, `bookmarkedMaterialIds`, `registeredExamIds`). Returns `{ data: { updatedAt } }`; 512kb limit.
 
-Student role only. Body must be `{ "state": <student workspace object> }`. The student state schema allows `profile` (record) and arrays for `courses`, `questions`, `materials`, `tests`, `exams`, `results`, `attempts`, `notifications`, `activities`, `performance`, `bookmarkedQuestionIds`, `bookmarkedMaterialIds`, and `registeredExamIds`, with no unknown keys. Returns `{ "data": { "updatedAt": string } }`; body limit on this exact path is `512kb`.
+### `GET /api/v1/student/exams`
 
-## Environment
+Returns the same options shape as `GET /api/v1/exams/instant/options`.
+
+### `POST /api/v1/student/exams`
+
+Creates an instant exam owned by the signed-in student (same strict body as public `POST /api/v1/exams/instant`). Returns `201 { data: InstantExamSession }` with `ownerId`/`ownerRole` persisted server-side.
+
+### `GET /api/v1/student/exams/:id`
+
+Returns the owned session; `403 FORBIDDEN` for another user's session; `404` missing.
+
+### `PUT /api/v1/student/exams/:id`
+
+Submits the owned attempt (same strict body as public submit) and returns `200 { data: InstantExamSession }` with result. On submission, creates a student `exam_result` notification (deduped per session) and `exam_submission` notifications for all admins; notification failures are logged and do not fail the submission. Another user's session returns `403 FORBIDDEN`.
+
+### `GET /api/v1/student/stats`
+
+Aggregates the signed-in student's submitted owned exam sessions:
+
+```json
+{
+  "data": {
+    "overview": {
+      "examsTaken": 0, "averagePercent": 0, "bestPercent": 0,
+      "totalQuestions": 0, "correctAnswers": 0, "accuracyPercent": 0,
+      "totalTimeSeconds": 0, "totalScore": 0, "totalMarks": 0
+    },
+    "recentAttempts": [
+      { "sessionId": "65f...", "submittedAt": "...", "percent": 80, "score": 4, "totalMarks": 5, "correctCount": 4, "totalCount": 5, "timeSpentSeconds": 120, "subjectName": "Physics", "chapterNames": ["Motion"] }
+    ],
+    "bySubject": [
+      { "subjectName": "Physics", "attempts": 1, "correctCount": 4, "totalCount": 5, "accuracyPercent": 80 }
+    ],
+    "ranking": {
+      "rank": 1, "totalStudents": 1, "averagePercent": 80,
+      "leaderboard": [
+        { "rank": 1, "displayName": "Student", "averagePercent": 80, "examsTaken": 1, "isCurrentUser": true }
+      ]
+    }
+  }
+}
+```
+
+`rank` is `null` when the student has no submitted owned attempts. Leaderboard aggregates submitted owned student sessions with profile names (fallback display name).
+
+### Profile, notifications and search
+
+- `GET/PUT /api/v1/student/profile` — same contract as admin profile.
+- `GET/PUT/PATCH/DELETE /api/v1/student/notifications` — same contract as admin notifications, scoped to the authenticated student.
+- `GET /api/v1/student/search?q=` — strict `q` 1–100; returns:
+
+```json
+{
+  "data": {
+    "query": "...",
+    "questions": [ /* redacted: id, question, subjectId/Name, chapterId/Name, classId/Name, difficulty, marks */ ],
+    "subjects": [ /* id, name, code, className, classId, questionCount */ ],
+    "chapters": [ /* id, name, code, subjectName, subjectId, className, questionCount */ ],
+    "exams": [ /* own submitted: sessionId, submittedAt, percent, score, totalMarks, correctCount, totalCount, subjectName, chapterNames */ ],
+    "notifications": [ /* own: id, type, title{en,bn}, body{en,bn}, href, read, createdAt */ ]
+  },
+  "meta": { "query": "...", "counts": { "questions": 0, "subjects": 0, "chapters": 0, "exams": 0, "notifications": 0 } }
+}
+```
+
+Subject/chapter `questionCount` reflects published question counts. Questions never expose answers/explanations. Exam and notification sections only include the signed-in student's own data.
+
+## Web same-origin proxy endpoints (`web/`)
+
+- `/api/backend/[...path]` — protected BFF; requires Better Auth session + role; allowlists `(admin|student)/<segment>(/<24-hex-id>)?`; forwards internal auth; 600,000-byte body cap; `401`/`403`/`404`/`413`/`500 AUTH_UNAVAILABLE`/`500 AUTH_NOT_CONFIGURED`/`502 UPSTREAM_UNAVAILABLE`.
+- `/api/profile` — authenticated GET/PUT profile proxy (20,000-byte cap), syncs Better Auth user name/image after successful PUT.
+- `/api/profile/image` — authenticated multipart upload (`file`); JPEG/PNG/WebP/GIF/AVIF up to 5 MB; returns `{ data: { url } }`; errors: `401 UNAUTHORIZED`, `400 VALIDATION_ERROR`, `413 PAYLOAD_TOO_LARGE`, `503 IMAGE_UPLOAD_NOT_CONFIGURED`, `502 IMAGE_UPLOAD_FAILED`. Uses server-only `IMGBB_API_KEY`.
+- `/api/exams/[...path]` — allowlisted proxy for `instant`, `instant/options`, `instant/suggestions`, `instant/:id`, `instant/:id/submit`; GET/POST only (`405 METHOD_NOT_ALLOWED`); 100,000-byte body cap; attaches internal auth headers when a session exists; `502 UPSTREAM_UNAVAILABLE`.
+- `/api/ai/chat` — POST proxy to `/api/v1/ai/chat`; 120,000-byte body cap; forwards client IP and request id; `502 UPSTREAM_UNAVAILABLE`.
+
+## Environment (`api/`)
 
 `api/src/config/env.ts` validates:
 
@@ -371,20 +522,26 @@ Student role only. Body must be `{ "state": <student workspace object> }`. The s
 | --- | --- | --- | --- |
 | `NODE_ENV` | No | `development` | `development` \| `test` \| `production` |
 | `PORT` | No | `5000` | 1–65535 |
-| `CLIENT_ORIGIN` | No | `http://localhost:3000` | Comma-separated valid http(s) origins |
+| `CLIENT_ORIGIN` | No | `http://localhost:3000` | Comma-separated http(s) origins |
 | `LOG_LEVEL` | No | `info` | `debug` \| `info` \| `warn` \| `error` \| `silent` |
-| `MONGODB_URI` | For database routes | — | Leave unset to run `/` and `/health` without DB |
+| `MONGODB_URI` | For DB routes | — | Optional at boot; health endpoints work without it |
 | `DB_NAME` | No | `shunno` | Database name |
-| `API_INTERNAL_TOKEN` | For dashboard routes | — | Minimum 32 characters; must match `web/.env`; empty is treated as unset |
+| `API_INTERNAL_TOKEN` | For protected routes | — | Minimum 32 chars; must match `web/.env`; empty treated as unset |
+| `GEMINI_API_KEY` | For AI | — | Minimum 10 chars; empty treated as unset |
+| `GEMINI_AI_MODEL` | No | `gemini-3.5-flash-lite` | Primary Gemini model |
+| `GEMINI_AI_FALLBACK_MODEL` | No | `gemini-3.6-flash` | Fallback Gemini model |
+
+`web/.env.example` additionally documents `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL`, `API_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MONGODB_URI`, `DB_NAME`, `API_INTERNAL_TOKEN`, `IMGBB_API_KEY`.
 
 ## Index creation
 
-Run `npm run indexes` in `api/` with `MONGODB_URI` and `DB_NAME` configured. The script currently creates only the academic indexes listed in [database-design.md](database-design.md); dashboard and exam-session collections rely on their `_id` keys and do not yet have custom/TTL indexes. Audit existing data for duplicate values before applying unique indexes to a populated database.
+Run `npm run indexes` in `api/` with `MONGODB_URI`/`DB_NAME` configured. `api/src/config/indexes.ts` creates indexes for `classes`, `subjects`, `chapters`, `questions` (including sparse unique `dedupeKey`), `profiles`, `exam_sessions` and `notifications` (see `docs/database-design.md`). Audit duplicate codes/keys before running unique indexes on populated data.
 
 ## Known limitations and pending work
 
-- Public endpoints remain unauthenticated by design; only dashboard routes use internal token + role auth. There is no end-user API authentication, rate limiting, or audit logging.
-- There are no write/admin domain endpoints for question authoring, admin exam management, materials, students, announcements, or settings; dashboards persist a workspace snapshot only.
-- Instant `exam_sessions` have no TTL/cleanup job yet and are not tied to a user account.
-- Database-backed endpoints are covered by unit tests with fake collections and were smoke-tested against a locally configured MongoDB on 2026-12-23; CI and staging verification are pending.
-- The web app calls public question/exam endpoints through `web/src/lib/api/client.ts` and dashboard APIs only through the BFF `/api/backend/*`.
+- Public academic, practice, public instant-exam and AI endpoints are intentionally unauthenticated. Protected admin/student APIs require the internal BFF boundary; there is no separate end-user API token.
+- Only SHUNNO AI has an in-memory per-IP rate limit; anonymous exam creation/submission and BFF endpoints have no additional rate limiting yet.
+- Instant `exam_sessions` have no TTL/cleanup job yet.
+- Admin-authored/scheduled exams, Study Materials, question versioning/review workflows, audit logs and account lifecycle endpoints are not implemented.
+- Unit tests use fake collections; runtime smoke coverage was run against local MongoDB/MongoDB-backed dev servers on 2026-12-25. CI/staging verification is pending.
+- Live ImgBB upload success could not be verified in the current environment (provider returned HTTP 400 code 103 forbidden); validation/auth/error handling were verified.
