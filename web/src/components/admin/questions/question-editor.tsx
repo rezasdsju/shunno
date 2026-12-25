@@ -43,6 +43,8 @@ import type {
 } from "@/lib/api/types";
 import {
   DashboardApiError,
+  createAdminAcademicChapter,
+  createAdminAcademicSubject,
   createAdminQuestion,
   fetchAdminAcademics,
   fetchAdminQuestion,
@@ -273,11 +275,7 @@ export function QuestionEditor({ questionId }: { questionId?: string }) {
     return <PageSkeleton />;
   }
 
-  if (
-    academics.classes.length === 0 ||
-    academics.subjects.length === 0 ||
-    academics.chapters.length === 0
-  ) {
+  if (academics.classes.length === 0) {
     return (
       <Panel title={t("academicsEmptyTitle")}>
         <EmptyState
@@ -313,7 +311,7 @@ export function QuestionEditor({ questionId }: { questionId?: string }) {
 
 function QuestionEditorForm({
   existing,
-  academics,
+  academics: initialAcademics,
   onSaved,
 }: {
   existing?: AdminQuestion;
@@ -327,6 +325,7 @@ function QuestionEditorForm({
   const locale = useLocale();
   const router = useRouter();
 
+  const [academics, setAcademics] = useState(initialAcademics);
   const [type, setType] = useState<QuestionType>(existing?.type ?? "mcq");
   const [questionText, setQuestionText] = useState(existing?.question ?? "");
   const [answer, setAnswer] = useState<AnswerState>(() =>
@@ -347,6 +346,12 @@ function QuestionEditorForm({
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState<SaveTarget | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [showNewSubject, setShowNewSubject] = useState(false);
+  const [newSubjectName, setNewSubjectName] = useState("");
+  const [creatingSubject, setCreatingSubject] = useState(false);
+  const [showNewChapter, setShowNewChapter] = useState(false);
+  const [newChapterName, setNewChapterName] = useState("");
+  const [creatingChapter, setCreatingChapter] = useState(false);
 
   const rule = getOptionRule(type);
 
@@ -498,7 +503,7 @@ function QuestionEditorForm({
   const parsedMarks = Number(marksInput);
   const marksReady =
     Number.isInteger(parsedMarks) && parsedMarks >= 1 && parsedMarks <= 100;
-  const taxonomyReady = Boolean(classId && subjectId && chapterId);
+  const taxonomyReady = Boolean(classId && subjectId);
 
   const checklist = useMemo(
     () => [
@@ -605,8 +610,6 @@ function QuestionEditorForm({
       nextErrors.taxonomy = t("validationClass");
     } else if (!subjectId) {
       nextErrors.taxonomy = t("validationSubject");
-    } else if (!chapterId) {
-      nextErrors.taxonomy = t("validationChapter");
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -617,7 +620,7 @@ function QuestionEditorForm({
     return {
       classId,
       subjectId,
-      chapterId,
+      chapterId: chapterId || null,
       type,
       question: questionValue,
       options: trimmedOptions,
@@ -707,12 +710,84 @@ function QuestionEditorForm({
     }
   };
 
+  const createCustomSubject = async () => {
+    if (creatingSubject) return;
+    if (!classId) {
+      setErrors((current) => ({ ...current, taxonomy: t("validationClass") }));
+      return;
+    }
+    const name = newSubjectName.trim();
+    if (name.length < 2) {
+      toast.error(t("validationCustomName"));
+      return;
+    }
+    setCreatingSubject(true);
+    try {
+      const created = await createAdminAcademicSubject(classId, name);
+      setAcademics((current) => ({
+        ...current,
+        subjects: current.subjects.some((item) => item.id === created.id)
+          ? current.subjects
+          : [...current.subjects, created],
+      }));
+      setSubjectId(created.id);
+      setChapterId("");
+      setNewSubjectName("");
+      setShowNewSubject(false);
+      clearError("taxonomy");
+      toast.success(t("subjectCreated"));
+    } catch (error) {
+      toast.error(t("customSaveError"), {
+        description:
+          error instanceof DashboardApiError ? error.message : t("validationGeneric"),
+      });
+    } finally {
+      setCreatingSubject(false);
+    }
+  };
+
+  const createCustomChapter = async () => {
+    if (creatingChapter) return;
+    if (!subjectId) {
+      setErrors((current) => ({ ...current, taxonomy: t("validationSubject") }));
+      return;
+    }
+    const name = newChapterName.trim();
+    if (name.length < 2) {
+      toast.error(t("validationCustomName"));
+      return;
+    }
+    setCreatingChapter(true);
+    try {
+      const created = await createAdminAcademicChapter(subjectId, name);
+      setAcademics((current) => ({
+        ...current,
+        chapters: current.chapters.some((item) => item.id === created.id)
+          ? current.chapters
+          : [...current.chapters, created],
+      }));
+      setChapterId(created.id);
+      setNewChapterName("");
+      setShowNewChapter(false);
+      clearError("taxonomy");
+      toast.success(t("chapterCreated"));
+    } catch (error) {
+      toast.error(t("customSaveError"), {
+        description:
+          error instanceof DashboardApiError ? error.message : t("validationGeneric"),
+      });
+    } finally {
+      setCreatingChapter(false);
+    }
+  };
+
   const selectedClassName =
     classes.find((item) => item.id === classId)?.name ?? "—";
   const selectedSubjectName =
     subjects.find((item) => item.id === subjectId)?.name ?? "—";
-  const selectedChapterName =
-    chapters.find((item) => item.id === chapterId)?.name ?? "—";
+  const selectedChapterName = chapterId
+    ? (chapters.find((item) => item.id === chapterId)?.name ?? "—")
+    : null;
   const currentStatus: AdminQuestionStatus = existing?.status ?? "draft";
   const correctAnswers = answer.options.filter((_, index) =>
     answer.correctIndexes.includes(index),
@@ -1041,12 +1116,54 @@ function QuestionEditorForm({
                   ariaLabel={t("subjectLabel")}
                   className="w-full"
                 />
+                {!showNewSubject ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="mt-2 gap-1"
+                    disabled={!classId || creatingSubject}
+                    onClick={() => setShowNewSubject(true)}
+                  >
+                    <PlusIcon aria-hidden="true" className="size-3.5" />
+                    {t("addCustomSubject")}
+                  </Button>
+                ) : (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Input
+                      value={newSubjectName}
+                      onChange={(event) =>
+                        setNewSubjectName(event.target.value)
+                      }
+                      placeholder={t("customSubjectPlaceholder")}
+                      aria-label={t("customSubjectPlaceholder")}
+                      maxLength={160}
+                      className="min-w-0 flex-1"
+                    />
+                    <Button
+                      type="button"
+                      size="xs"
+                      disabled={creatingSubject}
+                      onClick={() => void createCustomSubject()}
+                    >
+                      {creatingSubject ? t("creatingCustom") : t("createCustom")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={creatingSubject}
+                      onClick={() => {
+                        setShowNewSubject(false);
+                        setNewSubjectName("");
+                      }}
+                    >
+                      {tActions("cancel")}
+                    </Button>
+                  </div>
+                )}
               </Field>
-              <Field
-                label={t("chapterLabel")}
-                htmlFor="question-chapter"
-                required
-              >
+              <Field label={t("chapterLabel")} htmlFor="question-chapter">
                 <FilterSelect
                   value={chapterId}
                   onChange={(value) => {
@@ -1057,7 +1174,7 @@ function QuestionEditorForm({
                     {
                       value: "",
                       label: subjectId
-                        ? t("selectChapter")
+                        ? t("noChapterOption")
                         : t("selectSubjectFirst"),
                     },
                     ...chapters.map((item) => ({
@@ -1068,6 +1185,52 @@ function QuestionEditorForm({
                   ariaLabel={t("chapterLabel")}
                   className="w-full"
                 />
+                {!showNewChapter ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="mt-2 gap-1"
+                    disabled={!subjectId || creatingChapter}
+                    onClick={() => setShowNewChapter(true)}
+                  >
+                    <PlusIcon aria-hidden="true" className="size-3.5" />
+                    {t("addCustomChapter")}
+                  </Button>
+                ) : (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Input
+                      value={newChapterName}
+                      onChange={(event) =>
+                        setNewChapterName(event.target.value)
+                      }
+                      placeholder={t("customChapterPlaceholder")}
+                      aria-label={t("customChapterPlaceholder")}
+                      maxLength={160}
+                      className="min-w-0 flex-1"
+                    />
+                    <Button
+                      type="button"
+                      size="xs"
+                      disabled={creatingChapter}
+                      onClick={() => void createCustomChapter()}
+                    >
+                      {creatingChapter ? t("creatingCustom") : t("createCustom")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={creatingChapter}
+                      onClick={() => {
+                        setShowNewChapter(false);
+                        setNewChapterName("");
+                      }}
+                    >
+                      {tActions("cancel")}
+                    </Button>
+                  </div>
+                )}
               </Field>
               {errors.taxonomy ? (
                 <p className="text-xs text-destructive">{errors.taxonomy}</p>
@@ -1314,8 +1477,12 @@ function QuestionEditorForm({
               <span>{selectedClassName}</span>
               <span>·</span>
               <span>{selectedSubjectName}</span>
-              <span>·</span>
-              <span>{selectedChapterName}</span>
+              {selectedChapterName ? (
+                <>
+                  <span>·</span>
+                  <span>{selectedChapterName}</span>
+                </>
+              ) : null}
               {tags.length > 0 ? (
                 <>
                   <span>·</span>

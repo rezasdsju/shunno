@@ -485,7 +485,7 @@ export default function QuestionsPage() {
           explanation: question.explanation,
           class: question.className,
           subject: question.subjectName,
-          chapter: question.chapterName,
+          chapter: question.chapterName ?? "",
           difficulty: question.difficulty,
           marks: question.marks,
           status: question.status,
@@ -1095,8 +1095,12 @@ export default function QuestionsPage() {
                   <span>{previewQuestion.className}</span>
                   <span>·</span>
                   <span>{previewQuestion.subjectName}</span>
-                  <span>·</span>
-                  <span>{previewQuestion.chapterName}</span>
+                  {previewQuestion.chapterName ? (
+                    <>
+                      <span>·</span>
+                      <span>{previewQuestion.chapterName}</span>
+                    </>
+                  ) : null}
                   {previewQuestion.tags.length > 0 ? (
                     <>
                       <span>·</span>

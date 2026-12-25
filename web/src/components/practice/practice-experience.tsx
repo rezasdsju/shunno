@@ -77,7 +77,9 @@ function QuestionCard({
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">#{index + 1}</Badge>
           <Badge>{question.subjectName}</Badge>
-          <Badge variant="muted">{question.chapterName}</Badge>
+          {question.chapterName ? (
+            <Badge variant="muted">{question.chapterName}</Badge>
+          ) : null}
           <Badge variant="info">{tDifficulty(question.difficulty)}</Badge>
           <Badge variant="outline">{tTypes(question.type)}</Badge>
           <Badge variant="secondary">

@@ -106,7 +106,9 @@ function QuestionCard({ question }: { question: PublicQuestion }) {
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2">
           <Badge>{question.subjectName}</Badge>
-          <Badge variant="muted">{question.chapterName}</Badge>
+          {question.chapterName ? (
+            <Badge variant="muted">{question.chapterName}</Badge>
+          ) : null}
           <Badge variant="info">
             {t(`difficulty.${question.difficulty}`)}
           </Badge>
