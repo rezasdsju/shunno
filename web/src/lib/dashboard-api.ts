@@ -1,15 +1,20 @@
 import type {
   AdminAcademics,
+  AdminOverview,
   AdminQuestion,
   AdminQuestionInput,
+  AdminSearchResult,
   ApiErrorDetail,
   CreateInstantExamInput,
+  DashboardNotification,
   InstantExamOptions,
   InstantExamSession,
+  NotificationListResult,
   PaginatedResponse,
   ProfileUpdateInput,
   ProfileView,
   StudentExamStats,
+  StudentSearchResult,
   SubmitInstantExamInput,
 } from "@/lib/api/types";
 import {
@@ -277,4 +282,97 @@ export async function fetchAdminAcademics(): Promise<AdminAcademics> {
     "admin/academics",
   );
   return body.data;
+}
+
+export async function createAdminAcademicSubject(
+  classId: string,
+  name: string,
+): Promise<AdminAcademics["subjects"][number]> {
+  const body = await requestBackend<{
+    data: AdminAcademics["subjects"][number];
+  }>("admin/academics", {
+    method: "POST",
+    body: JSON.stringify({ kind: "subject", classId, name }),
+  });
+  return body.data;
+}
+
+export async function createAdminAcademicChapter(
+  subjectId: string,
+  name: string,
+): Promise<AdminAcademics["chapters"][number]> {
+  const body = await requestBackend<{
+    data: AdminAcademics["chapters"][number];
+  }>("admin/academics", {
+    method: "POST",
+    body: JSON.stringify({ kind: "chapter", subjectId, name }),
+  });
+  return body.data;
+}
+
+export async function fetchAdminOverview(): Promise<AdminOverview> {
+  const body = await requestBackend<{ data: AdminOverview }>(
+    "admin/overview",
+  );
+  return body.data;
+}
+
+export async function fetchDashboardNotifications(
+  role: DashboardRole,
+  filter: "all" | "unread" = "all",
+): Promise<NotificationListResult> {
+  return requestBackend<NotificationListResult>(
+    `${role}/notifications${filter === "unread" ? "?filter=unread" : ""}`,
+  );
+}
+
+export async function markAllDashboardNotificationsRead(
+  role: DashboardRole,
+): Promise<{ modifiedCount: number }> {
+  const body = await requestBackend<{ data: { modifiedCount: number } }>(
+    `${role}/notifications`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ action: "mark-all-read" }),
+    },
+  );
+  return body.data;
+}
+
+export async function markDashboardNotificationRead(
+  role: DashboardRole,
+  id: string,
+): Promise<DashboardNotification> {
+  const body = await requestBackend<{ data: DashboardNotification }>(
+    `${role}/notifications/${encodeURIComponent(id)}`,
+    { method: "PATCH" },
+  );
+  return body.data;
+}
+
+export async function deleteDashboardNotification(
+  role: DashboardRole,
+  id: string,
+): Promise<{ id: string; deleted: true }> {
+  const body = await requestBackend<{ data: { id: string; deleted: true } }>(
+    `${role}/notifications/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  return body.data;
+}
+
+export async function searchAdminDashboard(
+  query: string,
+): Promise<AdminSearchResult> {
+  return requestBackend<AdminSearchResult>(
+    `admin/search${toQueryString({ q: query })}`,
+  );
+}
+
+export async function searchStudentDashboard(
+  query: string,
+): Promise<StudentSearchResult> {
+  return requestBackend<StudentSearchResult>(
+    `student/search${toQueryString({ q: query })}`,
+  );
 }

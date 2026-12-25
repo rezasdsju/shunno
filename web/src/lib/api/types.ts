@@ -12,8 +12,8 @@ export type PublicQuestion = {
   className: string;
   subjectId: string;
   subjectName: string;
-  chapterId: string;
-  chapterName: string;
+  chapterId: string | null;
+  chapterName: string | null;
   type: QuestionType;
   question: string;
   options: string[];
@@ -97,7 +97,7 @@ export type AdminQuestion = PublicQuestion & {
 export type AdminQuestionInput = {
   classId: string;
   subjectId: string;
-  chapterId: string;
+  chapterId: string | null;
   type: QuestionType;
   question: string;
   options: string[];
@@ -335,4 +335,211 @@ export type AiChatResult = {
   reply: string;
   model: string;
   fallbackUsed: boolean;
+};
+
+export type LocalizedNotificationsText = {
+  en: string;
+  bn: string;
+};
+
+export type DashboardNotification = {
+  id: string;
+  type: string;
+  title: LocalizedNotificationsText;
+  body: LocalizedNotificationsText;
+  href: string | null;
+  read: boolean;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export type NotificationListResult = {
+  data: DashboardNotification[];
+  meta: {
+    total: number;
+    unreadCount: number;
+  };
+};
+
+export type AdminSearchQuestion = {
+  id: string;
+  question: string;
+  subjectName: string;
+  chapterName: string | null;
+  className: string;
+  difficulty: string;
+  status: string;
+  code: string | null;
+  updatedAt: string | null;
+};
+
+export type AdminSearchSubject = {
+  id: string;
+  name: string;
+  code: string;
+  className: string;
+  classId: string;
+};
+
+export type AdminSearchChapter = {
+  id: string;
+  name: string;
+  code: string;
+  subjectName: string;
+  subjectId: string;
+  className: string;
+};
+
+export type AdminSearchStudent = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type AdminSearchResult = {
+  data: {
+    query: string;
+    questions: AdminSearchQuestion[];
+    subjects: AdminSearchSubject[];
+    chapters: AdminSearchChapter[];
+    students: AdminSearchStudent[];
+  };
+  meta: {
+    query: string;
+    counts: {
+      questions: number;
+      subjects: number;
+      chapters: number;
+      students: number;
+    };
+  };
+};
+
+export type StudentSearchQuestion = {
+  id: string;
+  question: string;
+  subjectId: string;
+  subjectName: string;
+  chapterId: string | null;
+  chapterName: string | null;
+  classId: string;
+  className: string;
+  difficulty: string;
+  marks: number;
+};
+
+export type StudentSearchSubject = {
+  id: string;
+  name: string;
+  code: string;
+  className: string;
+  classId: string;
+  questionCount: number;
+};
+
+export type StudentSearchChapter = {
+  id: string;
+  name: string;
+  code: string;
+  subjectName: string;
+  subjectId: string;
+  className: string;
+  questionCount: number;
+};
+
+export type StudentSearchExam = {
+  sessionId: string;
+  submittedAt: string;
+  percent: number;
+  score: number;
+  totalMarks: number;
+  correctCount: number;
+  totalCount: number;
+  subjectName: string | null;
+  chapterNames: string[];
+};
+
+export type StudentSearchNotification = {
+  id: string;
+  type: string;
+  title: LocalizedNotificationsText;
+  body: LocalizedNotificationsText;
+  href: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
+export type StudentSearchResult = {
+  data: {
+    query: string;
+    questions: StudentSearchQuestion[];
+    subjects: StudentSearchSubject[];
+    chapters: StudentSearchChapter[];
+    exams: StudentSearchExam[];
+    notifications: StudentSearchNotification[];
+  };
+  meta: {
+    query: string;
+    counts: {
+      questions: number;
+      subjects: number;
+      chapters: number;
+      exams: number;
+      notifications: number;
+    };
+  };
+};
+
+export type AdminOverview = {
+  counts: {
+    questions: {
+      total: number;
+      published: number;
+      draft: number;
+      review: number;
+      archived: number;
+      active: number;
+      inactive: number;
+    };
+    subjects: number;
+    chapters: number;
+    classes: number;
+    students: number;
+    admins: number;
+    examSessions: {
+      total: number;
+      submitted: number;
+      active: number;
+    };
+  };
+  difficultyMix: {
+    easy: number;
+    medium: number;
+    hard: number;
+  };
+  recentQuestions: Array<{
+    id: string;
+    question: string;
+    subjectName: string;
+    chapterName: string | null;
+    difficulty: string;
+    status: string;
+    updatedAt: string | null;
+  }>;
+  recentSubmissions: Array<{
+    sessionId: string;
+    ownerName: string | null;
+    submittedAt: string;
+    percent: number;
+    score: number;
+    totalMarks: number;
+    correctCount: number;
+    totalCount: number;
+  }>;
+  topSubjects: Array<{
+    id: string;
+    name: string;
+    code: string;
+    questionCount: number;
+  }>;
 };
