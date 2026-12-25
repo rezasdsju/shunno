@@ -426,6 +426,14 @@ project এর প্রতিটি button/Click places এর ক্ষেত�
 - Authentication, Authorization, file validation, error handling এবং secure file access নিশ্চিত করতে হবে।
 - বিদ্যমান project architecture ও coding conventions অনুসরণ করতে হবে। Project context অনুযায়ী AI Agent নিজেই Best Practice অনুসরণ করে প্রয়োজনীয় implementation decision নেবে।
 
+
+
+## 24. Voice-to-Text Support for Admin Question Creation Form
+
+Implement optional Voice-to-Text functionality in all text input fields of the Admin Question Creation Form, including Question, all four Options (A, B, C, D), and Explanation. Use the browser's native Web Speech API (SpeechRecognition) with TypeScript and React Hooks. Support Bangla (bn-BD) and English (en-US), with a language switch option. Each field must have its own Microphone button so Admins can independently dictate content into any field. Preserve existing text when adding recognized speech, allow manual editing at any time, and provide Start/Stop controls with proper microphone permission and browser compatibility handling. Keep manual typing fully functional and make Voice Input optional. Do not use next-intl or external Speech-to-Text APIs for this feature.
+
+
+
 ----------------------------------------------------------------
 
 উপরে উল্লেখিত SHUNNO Project-এর সব Requirements পর্যালোচনা করে প্রতিটি Requirement কতটুকু সম্পন্ন হয়েছে, তা Percentage (%) সহ একটি Table-এ দেখাও।
