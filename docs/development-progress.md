@@ -84,6 +84,12 @@
 - UI pages: `/notes` (auth-aware library with inline PDF preview and download), `/admin/materials` (DB + Supabase Notes Manager replacing sample data), and `/dashboard/student/materials` (DB + Supabase Notes Library replacing sample data).
 - Button polish: `a[href]` and `select:not(:disabled)` added to global `cursor: pointer` rule alongside existing button transitions/animations.
 
+### Voice-to-Text Support (Admin Question Creation Form) & Public Info Pages
+
+- Optional native Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) dictation in `web/src/hooks/use-speech-recognition.ts` and `web/src/components/admin/questions/voice-input-controls.tsx` (zero `next-intl` or external STT dependencies).
+- Integrated into `web/src/components/admin/questions/question-editor.tsx` with independent microphone buttons on Question, all Options (A–D/F), and Explanation, Bangla (`bn-BD`) / English (`en-US`) language switch, live interim preview, Start/Stop controls, existing-text preservation, and permission/compatibility handling.
+- Added bilingual, responsive Light/Dark **About Us** (`/about`) and **Privacy Policy** (`/privacy-policy`) pages grounded in the actual implementation, wired into the Footer and `sitemap.ts`.
+
 ### Documentation
 
 - `AGENTS.md`, `README.md`, `docs/requirements.md` updated.
