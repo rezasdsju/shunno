@@ -514,6 +514,11 @@ export async function submitInstantExam(
     answers: reviewAnswers,
   };
 
+  const ownershipFields =
+    owner && !session.ownerId
+      ? { ownerId: owner.userId, ownerRole: owner.role }
+      : {};
+
   await sessions.updateOne(
     { _id: session._id, status: 'active' },
     {
@@ -521,6 +526,7 @@ export async function submitInstantExam(
         status: 'submitted',
         submittedAt: now,
         result,
+        ...ownershipFields,
       },
     },
   );
@@ -528,6 +534,7 @@ export async function submitInstantExam(
   return toView(
     {
       ...session,
+      ...ownershipFields,
       status: 'submitted',
       submittedAt: now,
       result,
@@ -556,7 +563,6 @@ export async function listInstantExamOptions(
 
   for (const document of answerable) {
     const subjectId = String(document.subjectId);
-    const chapterId = String(document.chapterId);
     const subject = subjects.get(subjectId);
 
     if (subject) {
@@ -569,6 +575,11 @@ export async function listInstantExamOptions(
       });
     }
 
+    if (!document.chapterId || !document.chapterName) {
+      continue;
+    }
+
+    const chapterId = String(document.chapterId);
     const chapter = chapters.get(chapterId);
 
     if (chapter) {
@@ -623,6 +634,9 @@ export async function listInstantExamSuggestions(
 
   const grouped = new Map<string, InstantExamSuggestion>();
   for (const document of answerable) {
+    if (!document.chapterId || !document.chapterName) {
+      continue;
+    }
     const chapterId = String(document.chapterId);
     const existing = grouped.get(chapterId);
     const classId = String(document.classId);

@@ -456,4 +456,103 @@ describe('instant exam submission', () => {
     );
     assert.equal(store.sessions.get(session.id)?.status, 'active');
   });
+
+  it('attributes an anonymous session to the signed-in owner on submission', async () => {
+    const { store, session, start } = await createSession();
+    const owner = {
+      userId: '507f1f77bcf86cd799439041',
+      role: 'student' as const,
+    };
+    const dependencies = {
+      ...createDependencies(store),
+      now: () => new Date(start.getTime() + 20_000),
+    };
+
+    const submitted = await submitInstantExam(
+      session.id,
+      { answers: [] },
+      dependencies,
+      owner,
+    );
+
+    assert.equal(submitted.status, 'submitted');
+    const stored = store.sessions.get(session.id);
+    assert.equal(stored?.ownerId, owner.userId);
+    assert.equal(stored?.ownerRole, 'student');
+
+    await assert.rejects(
+      () =>
+        getInstantExamSession(session.id, dependencies, {
+          userId: '507f1f77bcf86cd799439042',
+          role: 'student',
+        }),
+      (error: unknown) =>
+        error instanceof AppError &&
+        error.status === 403 &&
+        error.code === 'FORBIDDEN',
+    );
+
+    const fetchedByOwner = await getInstantExamSession(
+      session.id,
+      dependencies,
+      owner,
+    );
+    assert.equal(fetchedByOwner.status, 'submitted');
+  });
+
+  it('keeps the original owner when an owned session is submitted again', async () => {
+    const questions = [createQuestion(1, { correctAnswer: 'B' })];
+    const store = createFakeExamStore(questions);
+    const start = new Date('2026-12-23T09:00:00.000Z');
+    const owner = {
+      userId: '507f1f77bcf86cd799439041',
+      role: 'student' as const,
+    };
+    const dependencies = {
+      ...createDependencies(store),
+      now: () => start,
+    };
+    const session = await createInstantExam(
+      {
+        scope: { type: 'subject', subjectId: SUBJECT_A.toHexString() },
+        questionCount: 1,
+      },
+      dependencies,
+      owner,
+    );
+
+    const firstQuestion = session.questions[0]!;
+    const submitted = await submitInstantExam(
+      session.id,
+      {
+        answers: [
+          { questionId: firstQuestion.id, selectedIndexes: [1] },
+        ],
+      },
+      dependencies,
+      owner,
+    );
+
+    assert.equal(submitted.result?.correctCount, 1);
+    const stored = store.sessions.get(session.id);
+    assert.equal(stored?.ownerId, owner.userId);
+    assert.equal(stored?.ownerRole, 'student');
+
+    await assert.rejects(
+      () =>
+        submitInstantExam(
+          session.id,
+          { answers: [] },
+          dependencies,
+          {
+            userId: '507f1f77bcf86cd799439042',
+            role: 'student',
+          },
+        ),
+      (error: unknown) =>
+        error instanceof AppError &&
+        error.status === 403 &&
+        error.code === 'FORBIDDEN',
+    );
+  });
 });
