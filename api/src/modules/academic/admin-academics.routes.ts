@@ -8,6 +8,7 @@ import {
 } from '../../middlewares/internal-auth.js';
 import { AppError, validationError } from '../../shared/errors.js';
 import {
+  escapeRegExp,
   objectIdStringSchema,
   parseWithSchema,
 } from '../../shared/validation.js';
@@ -52,6 +53,23 @@ const createChapterSchema = z
   })
   .strict();
 
+const createAcademicNodeSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      kind: z.literal('subject'),
+      classId: objectIdStringSchema,
+      name: nameSchema,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('chapter'),
+      subjectId: objectIdStringSchema,
+      name: nameSchema,
+    })
+    .strict(),
+]);
+
 type IdDocument = { _id: ObjectId } & Record<string, unknown>;
 
 function serialize(document: IdDocument) {
@@ -83,9 +101,126 @@ async function ensureUniqueCode(
   }
 }
 
+async function generateUniqueCode(
+  collectionName: string,
+  scope: Record<string, unknown>,
+  name: string,
+  fallbackPrefix: string,
+) {
+  const database = await getDatabase();
+  const collection = database.collection(collectionName);
+  const ascii = name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 42);
+  const base = ascii.length >= 2 ? ascii : `${fallbackPrefix}_${Date.now().toString(36).toUpperCase()}`;
+
+  for (let attempt = 1; attempt <= 100; attempt += 1) {
+    const code = attempt === 1 ? base : `${base}_${attempt}`;
+    const existing = await collection.findOne({ ...scope, code });
+    if (!existing) {
+      return code;
+    }
+  }
+
+  throw new AppError(
+    409,
+    'DUPLICATE_ACADEMIC_NODE',
+    'Unable to generate a unique code for this academic item.',
+  );
+}
+
+async function findExistingByName(
+  collectionName: string,
+  scope: Record<string, unknown>,
+  name: string,
+) {
+  const database = await getDatabase();
+  return database.collection(collectionName).findOne({
+    ...scope,
+    name: { $regex: `^${escapeRegExp(name)}$`, $options: 'i' },
+  });
+}
+
 export const adminAcademicsRouter = Router();
 
 adminAcademicsRouter.use(requireInternalAuth, requireRole('admin'));
+
+adminAcademicsRouter.post('/', async (request, response) => {
+  const input = parseWithSchema(createAcademicNodeSchema, request.body);
+  const database = await getDatabase();
+
+  if (input.kind === 'subject') {
+    const subjectCollection = database.collection('subjects');
+    const classDocument = await database
+      .collection('classes')
+      .findOne({ _id: new ObjectId(input.classId) });
+
+    if (!classDocument) {
+      throw validationError([{ path: 'classId', message: 'Class not found.' }]);
+    }
+
+    const classId = new ObjectId(input.classId);
+    const existing = await findExistingByName('subjects', { classId }, input.name);
+    if (existing) {
+      response.status(200).json({ data: serialize(existing as IdDocument) });
+      return;
+    }
+
+    const code = await generateUniqueCode('subjects', { classId }, input.name, 'SUBJECT');
+    const document = {
+      _id: new ObjectId(),
+      name: input.name,
+      code,
+      classId,
+      className: String(classDocument.name),
+      classCode: String(classDocument.code),
+      status: 'active',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    await subjectCollection.insertOne(document);
+    response.status(201).json({ data: serialize(document as IdDocument) });
+    return;
+  }
+
+  const chapterCollection = database.collection('chapters');
+  const subjectDocument = await database
+    .collection('subjects')
+    .findOne({ _id: new ObjectId(input.subjectId) });
+
+  if (!subjectDocument) {
+    throw validationError([{ path: 'subjectId', message: 'Subject not found.' }]);
+  }
+
+  const subjectId = new ObjectId(input.subjectId);
+  const existing = await findExistingByName('chapters', { subjectId }, input.name);
+  if (existing) {
+    response.status(200).json({ data: serialize(existing as IdDocument) });
+    return;
+  }
+
+  const code = await generateUniqueCode('chapters', { subjectId }, input.name, 'CHAPTER');
+  const document = {
+    _id: new ObjectId(),
+    name: input.name,
+    code,
+    classId: new ObjectId(String(subjectDocument.classId)),
+    className: String(subjectDocument.className),
+    classCode: String(subjectDocument.classCode),
+    subjectId,
+    subjectName: String(subjectDocument.name),
+    subjectCode: String(subjectDocument.code),
+    status: 'active',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  await chapterCollection.insertOne(document);
+  response.status(201).json({ data: serialize(document as IdDocument) });
+});
 
 adminAcademicsRouter.get('/', async (_request, response) => {
   const database = await getDatabase();

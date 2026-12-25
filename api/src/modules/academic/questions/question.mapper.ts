@@ -31,8 +31,8 @@ export type PublicQuestion = {
   className: string;
   subjectId: string;
   subjectName: string;
-  chapterId: string;
-  chapterName: string;
+  chapterId: string | null;
+  chapterName: string | null;
   type: QuestionType;
   question: string;
   options: string[];
@@ -62,8 +62,8 @@ export function toPublicQuestion(document: QuestionDocument): PublicQuestion {
     className: document.className,
     subjectId: String(document.subjectId),
     subjectName: document.subjectName,
-    chapterId: String(document.chapterId),
-    chapterName: document.chapterName,
+    chapterId: document.chapterId ? String(document.chapterId) : null,
+    chapterName: document.chapterName ?? null,
     type: document.type,
     question: document.question,
     options: [...document.options],

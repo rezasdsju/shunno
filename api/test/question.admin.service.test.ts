@@ -163,6 +163,69 @@ describe('admin question management', () => {
     );
   });
 
+  it('allows optional chapters when creating and updating questions', async () => {
+    const { documents, dependencies } = createFakeStore();
+    const { chapterId: _omittedChapter, ...withoutChapter } = validInput;
+
+    const created = await createAdminQuestion(
+      {
+        ...withoutChapter,
+        question: 'What is a synonym for "happy"?',
+      },
+      { userId: 'admin-1' },
+      dependencies,
+    );
+    assert.equal(created.chapterId, null);
+    assert.equal(created.chapterName, null);
+    assert.equal(documents[0]?.chapterId, null);
+    assert.equal(documents[0]?.chapterName, null);
+
+    const explicitNull = await createAdminQuestion(
+      {
+        ...validInput,
+        chapterId: null,
+        question: 'What is a synonym for "quick"?',
+      },
+      { userId: 'admin-1' },
+      dependencies,
+    );
+    assert.equal(explicitNull.chapterId, null);
+    assert.equal(explicitNull.chapterName, null);
+
+    const updated = await updateAdminQuestion(
+      created.id,
+      {
+        ...validInput,
+        chapterId: null,
+        question: 'What is a synonym for "joyful"?',
+      },
+      { userId: 'admin-1' },
+      dependencies,
+    );
+    assert.equal(updated.chapterId, null);
+    assert.equal(updated.chapterName, null);
+    assert.equal(
+      documents.find((document) => String(document._id) === created.id)
+        ?.chapterId,
+      null,
+    );
+
+    await assert.rejects(
+      () =>
+        createAdminQuestion(
+          {
+            ...validInput,
+            chapterId: 'not-an-object-id',
+            question: 'What is a synonym for "calm"?',
+          },
+          { userId: 'admin-1' },
+          dependencies,
+        ),
+      (error: unknown) =>
+        error instanceof AppError && error.code === 'VALIDATION_ERROR',
+    );
+  });
+
   it('rejects duplicate questions and invalid option shapes', async () => {
     const { dependencies } = createFakeStore();
     await createAdminQuestion(validInput, { userId: 'admin-1' }, dependencies);

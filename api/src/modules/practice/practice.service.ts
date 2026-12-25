@@ -130,7 +130,7 @@ export async function listPracticeOptions(
     }
 
     const subjectId = String(document.subjectId);
-    const chapterId = String(document.chapterId);
+    const chapterId = document.chapterId ? String(document.chapterId) : null;
     const subject = subjects.get(subjectId);
     if (subject) {
       subject.questionCount += 1;
@@ -142,6 +142,10 @@ export async function listPracticeOptions(
         className: document.className,
         questionCount: 1,
       });
+    }
+
+    if (!chapterId || !document.chapterName) {
+      continue;
     }
 
     const chapter = chapters.get(chapterId);

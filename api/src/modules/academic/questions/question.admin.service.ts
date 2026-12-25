@@ -56,7 +56,11 @@ export const adminQuestionInputSchema = z
   .object({
     classId: objectIdStringSchema,
     subjectId: objectIdStringSchema,
-    chapterId: objectIdStringSchema,
+    chapterId: z.preprocess(
+      (value) =>
+        typeof value === 'string' && value.trim() === '' ? null : value,
+      z.union([objectIdStringSchema, z.null()]).optional(),
+    ),
     type: z.preprocess(
       emptyStringToUndefined,
       z.enum(QUESTION_TYPES).default('mcq'),
@@ -261,18 +265,15 @@ async function resolveAcademicContext(
   dependencies: AdminQuestionDependencies,
 ) {
   const academics = dependencies.academics ?? defaultAcademics();
-  const [classes, subjects, chapters] = await Promise.all([
-    academics.getClasses(),
-    academics.getSubjects(),
-    academics.getChapters(),
-  ]);
   const classId = new ObjectId(input.classId);
   const subjectId = new ObjectId(input.subjectId);
-  const chapterId = new ObjectId(input.chapterId);
+  const chapterId = input.chapterId ? new ObjectId(input.chapterId) : null;
   const [classDoc, subjectDoc, chapterDoc] = await Promise.all([
-    classes.findOne({ _id: classId }),
-    subjects.findOne({ _id: subjectId }),
-    chapters.findOne({ _id: chapterId }),
+    (await academics.getClasses()).findOne({ _id: classId }),
+    (await academics.getSubjects()).findOne({ _id: subjectId }),
+    chapterId
+      ? (await academics.getChapters()).findOne({ _id: chapterId })
+      : Promise.resolve(null),
   ]);
 
   if (!classDoc) {
@@ -281,7 +282,7 @@ async function resolveAcademicContext(
   if (!subjectDoc) {
     throw validationError([{ path: 'subjectId', message: 'Subject not found.' }]);
   }
-  if (!chapterDoc) {
+  if (chapterId && !chapterDoc) {
     throw validationError([{ path: 'chapterId', message: 'Chapter not found.' }]);
   }
   if (String(subjectDoc.classId) !== input.classId) {
@@ -289,7 +290,7 @@ async function resolveAcademicContext(
       { path: 'subjectId', message: 'Subject does not belong to the selected class.' },
     ]);
   }
-  if (String(chapterDoc.subjectId) !== input.subjectId) {
+  if (chapterDoc && String(chapterDoc.subjectId) !== input.subjectId) {
     throw validationError([
       { path: 'chapterId', message: 'Chapter does not belong to the selected subject.' },
     ]);
@@ -301,7 +302,7 @@ async function resolveAcademicContext(
     subjectId,
     subjectName: String(subjectDoc.name),
     chapterId,
-    chapterName: String(chapterDoc.name),
+    chapterName: chapterDoc ? String(chapterDoc.name) : null,
   };
 }
 

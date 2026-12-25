@@ -83,7 +83,7 @@ function sessionScopeNames(session: InstantExamSessionDocument): {
     if (!subjectNames.includes(question.subjectName)) {
       subjectNames.push(question.subjectName);
     }
-    if (!chapterNames.includes(question.chapterName)) {
+    if (question.chapterName && !chapterNames.includes(question.chapterName)) {
       chapterNames.push(question.chapterName);
     }
   }

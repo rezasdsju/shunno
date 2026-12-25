@@ -25,8 +25,8 @@ export interface QuestionDocument {
   subjectId: ObjectId | string;
   subjectName: string;
 
-  chapterId: ObjectId | string;
-  chapterName: string;
+  chapterId: ObjectId | string | null;
+  chapterName: string | null;
 
   type: QuestionType;
   question: string;
