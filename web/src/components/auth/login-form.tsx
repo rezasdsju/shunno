@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,17 +23,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleIcon } from "@/components/auth/google-icon";
 
-const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
-});
-
-type LoginValues = z.infer<typeof loginSchema>;
+type LoginValues = {
+  email: string;
+  password: string;
+};
 
 export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
+  const t = useTranslations("Auth");
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [googlePending, setGooglePending] = useState(false);
+
+  const loginSchema = useMemo(
+    () =>
+      z.object({
+        email: z.string().trim().toLowerCase().email(t("login.emailInvalid")),
+        password: z.string().min(1, t("login.passwordRequired")),
+      }),
+    [t],
+  );
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -61,7 +70,7 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
       <Card className="w-full">
         <CardContent className="flex h-48 items-center justify-center">
           <Loader2Icon className="text-muted-foreground size-6 animate-spin" />
-          <span className="sr-only">Loading session</span>
+          <span className="sr-only">{t("common.loadingSession")}</span>
         </CardContent>
       </Card>
     );
@@ -79,16 +88,15 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
       });
 
       if (error) {
-        toast.error("Sign in failed", {
-          description:
-            error.message ?? "Check your email and password and try again.",
+        toast.error(t("login.failedTitle"), {
+          description: error.message ?? t("login.failedFallback"),
           duration: 5000,
         });
         return;
       }
 
-      toast.success("Signed in successfully", {
-        description: "Welcome back to SHUNNO.",
+      toast.success(t("login.successTitle"), {
+        description: t("login.successDescription"),
       });
 
       const signedInUser = (
@@ -97,8 +105,8 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
       router.replace(getDashboardRoute(signedInUser?.role));
       router.refresh();
     } catch {
-      toast.error("Sign in failed", {
-        description: "Something went wrong. Please try again.",
+      toast.error(t("login.failedTitle"), {
+        description: t("login.failedGeneric"),
         duration: 5000,
       });
     }
@@ -113,8 +121,8 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
         callbackURL: "/",
       });
     } catch {
-      toast.error("Google sign-in failed", {
-        description: "You could not start Google sign-in. Please try again.",
+      toast.error(t("common.googleFailedTitle"), {
+        description: t("common.googleFailedDescription"),
         duration: 5000,
       });
       setGooglePending(false);
@@ -124,10 +132,8 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
   return (
     <Card className="w-full">
       <CardHeader className="text-center">
-        <CardTitle className="text-2xl">Sign in</CardTitle>
-        <CardDescription>
-          Access your account with email or Google.
-        </CardDescription>
+        <CardTitle className="text-2xl">{t("login.title")}</CardTitle>
+        <CardDescription>{t("login.description")}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
         {googleEnabled ? (
@@ -143,26 +149,28 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
               ) : (
                 <GoogleIcon />
               )}
-              Continue with Google
+              {t("common.continueWithGoogle")}
             </Button>
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="h-px w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-card text-muted-foreground px-2">or</span>
+                <span className="bg-card text-muted-foreground px-2">
+                  {t("common.or")}
+                </span>
               </div>
             </div>
           </>
         ) : null}
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
           <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("login.email")}</Label>
             <Input
               id="email"
               type="email"
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder={t("login.emailPlaceholder")}
               disabled={isSubmitting || googlePending}
               aria-invalid={form.formState.errors.email ? true : undefined}
               {...form.register("email")}
@@ -174,7 +182,7 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
             ) : null}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("login.password")}</Label>
             <Input
               id="password"
               type="password"
@@ -193,21 +201,21 @@ export function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
             {isSubmitting ? (
               <>
                 <Loader2Icon className="size-4 animate-spin" />
-                Signing in...
+                {t("login.submitting")}
               </>
             ) : (
-              "Sign in"
+              t("login.submit")
             )}
           </Button>
         </form>
       </CardContent>
       <CardFooter className="justify-center border-t px-6 py-4 text-sm text-muted-foreground">
-        Don&apos;t have an account?{" "}
+        {t("login.noAccount")}{" "}
         <a
           href="/register"
           className="text-primary font-medium underline-offset-4 hover:underline"
         >
-          Create one
+          {t("login.createOne")}
         </a>
       </CardFooter>
     </Card>

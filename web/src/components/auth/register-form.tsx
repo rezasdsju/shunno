@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,31 +23,45 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleIcon } from "@/components/auth/google-icon";
 
-const registerSchema = z
-  .object({
-    name: z
-      .string()
-      .trim()
-      .min(2, "Enter your name.")
-      .max(80, "Keep your name under 80 characters."),
-    email: z.string().trim().toLowerCase().email("Enter a valid email address."),
-    password: z
-      .string()
-      .min(8, "Use at least 8 characters.")
-      .max(128, "Keep your password under 128 characters."),
-    confirmPassword: z.string().min(1, "Confirm your password."),
-  })
-  .refine((value) => value.password === value.confirmPassword, {
-    message: "Passwords do not match.",
-    path: ["confirmPassword"],
-  });
-
-type RegisterValues = z.infer<typeof registerSchema>;
+type RegisterValues = {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+};
 
 export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
+  const t = useTranslations("Auth");
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [googlePending, setGooglePending] = useState(false);
+
+  const registerSchema = useMemo(
+    () =>
+      z
+        .object({
+          name: z
+            .string()
+            .trim()
+            .min(2, t("register.nameRequired"))
+            .max(80, t("register.nameTooLong")),
+          email: z
+            .string()
+            .trim()
+            .toLowerCase()
+            .email(t("register.emailInvalid")),
+          password: z
+            .string()
+            .min(8, t("register.passwordMin"))
+            .max(128, t("register.passwordMax")),
+          confirmPassword: z.string().min(1, t("register.confirmRequired")),
+        })
+        .refine((value) => value.password === value.confirmPassword, {
+          message: t("register.passwordsMismatch"),
+          path: ["confirmPassword"],
+        }),
+    [t],
+  );
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -77,7 +92,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
       <Card className="w-full">
         <CardContent className="flex h-48 items-center justify-center">
           <Loader2Icon className="text-muted-foreground size-6 animate-spin" />
-          <span className="sr-only">Loading session</span>
+          <span className="sr-only">{t("common.loadingSession")}</span>
         </CardContent>
       </Card>
     );
@@ -96,16 +111,15 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
       });
 
       if (error) {
-        toast.error("Could not create account", {
-          description:
-            error.message ?? "Check your details and try again.",
+        toast.error(t("register.failedTitle"), {
+          description: error.message ?? t("register.failedFallback"),
           duration: 5000,
         });
         return;
       }
 
-      toast.success("Account created successfully", {
-        description: "Taking you to your student dashboard.",
+      toast.success(t("register.successTitle"), {
+        description: t("register.successDescription"),
       });
 
       const registeredUser = (
@@ -114,8 +128,8 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
       router.replace(getDashboardRoute(registeredUser?.role ?? "student"));
       router.refresh();
     } catch {
-      toast.error("Could not create account", {
-        description: "Something went wrong. Please try again.",
+      toast.error(t("register.failedTitle"), {
+        description: t("register.failedGeneric"),
         duration: 5000,
       });
     }
@@ -130,8 +144,8 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
         callbackURL: "/",
       });
     } catch {
-      toast.error("Google sign-in failed", {
-        description: "You could not start Google sign-in. Please try again.",
+      toast.error(t("common.googleFailedTitle"), {
+        description: t("common.googleFailedDescription"),
         duration: 5000,
       });
       setGooglePending(false);
@@ -141,10 +155,8 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
   return (
     <Card className="w-full">
       <CardHeader className="text-center">
-        <CardTitle className="text-2xl">Create an account</CardTitle>
-        <CardDescription>
-          Register with email or continue with Google.
-        </CardDescription>
+        <CardTitle className="text-2xl">{t("register.title")}</CardTitle>
+        <CardDescription>{t("register.description")}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
         {googleEnabled ? (
@@ -160,25 +172,27 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
               ) : (
                 <GoogleIcon />
               )}
-              Continue with Google
+              {t("common.continueWithGoogle")}
             </Button>
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="h-px w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-card text-muted-foreground px-2">or</span>
+                <span className="bg-card text-muted-foreground px-2">
+                  {t("common.or")}
+                </span>
               </div>
             </div>
           </>
         ) : null}
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
           <div className="grid gap-2">
-            <Label htmlFor="name">Full name</Label>
+            <Label htmlFor="name">{t("register.name")}</Label>
             <Input
               id="name"
               autoComplete="name"
-              placeholder="Your name"
+              placeholder={t("register.namePlaceholder")}
               disabled={isSubmitting || googlePending}
               aria-invalid={form.formState.errors.name ? true : undefined}
               {...form.register("name")}
@@ -190,12 +204,12 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
             ) : null}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("register.email")}</Label>
             <Input
               id="email"
               type="email"
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder={t("register.emailPlaceholder")}
               disabled={isSubmitting || googlePending}
               aria-invalid={form.formState.errors.email ? true : undefined}
               {...form.register("email")}
@@ -207,7 +221,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
             ) : null}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t("register.password")}</Label>
             <Input
               id="password"
               type="password"
@@ -223,7 +237,9 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
             ) : null}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="confirmPassword">Confirm password</Label>
+            <Label htmlFor="confirmPassword">
+              {t("register.confirmPassword")}
+            </Label>
             <Input
               id="confirmPassword"
               type="password"
@@ -244,21 +260,21 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
             {isSubmitting ? (
               <>
                 <Loader2Icon className="size-4 animate-spin" />
-                Creating account...
+                {t("register.submitting")}
               </>
             ) : (
-              "Create account"
+              t("register.submit")
             )}
           </Button>
         </form>
       </CardContent>
       <CardFooter className="justify-center border-t px-6 py-4 text-sm text-muted-foreground">
-        Already have an account?{" "}
+        {t("register.existingAccount")}{" "}
         <a
           href="/login"
           className="text-primary font-medium underline-offset-4 hover:underline"
         >
-          Sign in
+          {t("register.signIn")}
         </a>
       </CardFooter>
     </Card>
