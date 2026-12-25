@@ -71,6 +71,19 @@
 - Search APIs with strict `q` length 1–100: `GET /api/v1/admin/search` returns DB questions, subjects, chapters and students; `GET /api/v1/student/search` returns redacted public questions, catalog entries with published question counts, and the student's own submitted owned exams and notifications. Both return `{ data, meta: { query, counts } }`.
 - Admin and Student dashboards have search UI wired to these APIs.
 
+### Notes & Study Materials Management (Supabase Storage + MongoDB)
+
+- Express API (`api/src/modules/notes/`):
+  - Supabase Storage REST client (`supabase-storage.ts`) using `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and `SUPABASE_BUCKET_NAME` (zero new dependencies).
+  - PDF validation: `%PDF-` magic bytes, 20 MB maximum size, sanitized filenames, UUID storage paths.
+  - Authenticated user endpoints: `GET /api/v1/notes` (URL-synced search/filters/pagination), `GET /api/v1/notes/options`, `GET /api/v1/notes/:id`, `GET /api/v1/notes/:id/file` (streams PDF inline for preview or attachment with `?download=1` incrementing `downloads`).
+  - Admin-only endpoints: `GET/POST /api/v1/admin/notes` (binary PDF + `X-Note-Meta`), `GET/PATCH/PUT/DELETE /api/v1/admin/notes/:id`, `PUT /api/v1/admin/notes/:id/file`.
+  - MongoDB `notes` collection indexes added in `api/src/config/indexes.ts` and verified live.
+- Next.js BFF proxies: `/api/notes`, `/api/notes/options`, `/api/notes/[id]`, `/api/notes/[id]/file`, `/api/admin/notes`, `/api/admin/notes/[id]`, `/api/admin/notes/[id]/file`.
+- Navigation: `Notes` added to both the Main Navbar and Hamburger Menu (`web/src/config/navigation.ts`, `mobile-nav.tsx`) with EN/BN catalog entries.
+- UI pages: `/notes` (auth-aware library with inline PDF preview and download), `/admin/materials` (DB + Supabase Notes Manager replacing sample data), and `/dashboard/student/materials` (DB + Supabase Notes Library replacing sample data).
+- Button polish: `a[href]` and `select:not(:disabled)` added to global `cursor: pointer` rule alongside existing button transitions/animations.
+
 ### Documentation
 
 - `AGENTS.md`, `README.md`, `docs/requirements.md` updated.

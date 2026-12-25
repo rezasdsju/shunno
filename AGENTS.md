@@ -12,7 +12,8 @@
   - Public SHUNNO AI assistant (Gemini primary/fallback model) available from navbar, mobile menu, home page, and footer.
   - Home page with hero auth-aware dashboard/create-account CTA, DB-driven personalized exam suggestions after the hero, feature/how-it-works/CTA sections, and shared footer.
   - Better Auth login/register (email/password + optional Google) and Bangla/English message catalogs.
-  - Role-protected Admin Console (`/admin`) and Student Dashboard (`/dashboard/student`) with real DB-backed APIs for admin overview, admin question CRUD, custom subject/chapter creation, profiles, notifications, search, student overview exam statistics/ranking, student-owned exam attempts, and dashboards.
+  - Role-protected Admin Console (`/admin`) and Student Dashboard (`/dashboard/student`) with real DB-backed APIs for admin overview, admin question CRUD, custom subject/chapter creation, profiles, notifications, search, student overview exam statistics/ranking, student-owned exam attempts, Notes & PDF Management (Supabase Storage + MongoDB metadata), and dashboards.
+  - Notes & PDF Library (`/notes`, `/admin/materials`, `/dashboard/student/materials`) with Express API, Supabase Storage PDF files, MongoDB `notes` metadata, URL-synced server-side search/filters, inline PDF preview, and download tracking.
   - Government Job Preparation → English content in MongoDB: 15 chapters and 60 published MCQs (4 options, correct answers, EN/BN explanations).
 - Auxiliary admin/student workspace pages inherited from the blueprint (for example materials, announcements, team, audit logs, settings, some student workspace pages) still render the per-user workspace snapshot and seeded/sample workspace content. Do not describe those specific auxiliary pages as production-managed domain workflows.
 
@@ -49,6 +50,7 @@
 - Profiles use `GET/PUT /api/v1/admin/profile` and `GET/PUT /api/v1/student/profile`; the web profile BFF (`/api/profile`) also syncs Better Auth user name/image and image upload proxies to ImgBB via `/api/profile/image` using server-only `IMGBB_API_KEY`.
 - Notifications are stored in MongoDB `notifications`, owned by `userId` + `role`: `GET /api/v1/(admin|student)/notifications?filter=all|unread`, `PUT` with `{ action: 'mark-all-read' }`, `PATCH /:id`, `DELETE /:id`. Events create notifications automatically (`exam_submission`, `exam_result`, `profile_updated`, `question_created`).
 - Search APIs: `GET /api/v1/admin/search?q=` and `GET /api/v1/student/search?q=` (strict query length 1–100, role-protected; student search returns redacted questions plus own exams/notifications).
+- Notes & PDF APIs: authenticated `GET /api/v1/notes`, `GET /api/v1/notes/options`, `GET /api/v1/notes/:id`, `GET /api/v1/notes/:id/file` (`?download=1` increments download count); admin-only `GET/POST /api/v1/admin/notes`, `GET/PATCH/PUT/DELETE /api/v1/admin/notes/:id`, `PUT /api/v1/admin/notes/:id/file`. PDFs are validated (`application/pdf`, `%PDF-` magic bytes, max 20 MB), stored in Supabase Storage (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_BUCKET_NAME`), with metadata in MongoDB `notes` (never exposing `storagePath` in DTOs).
 - Security baseline in `api/src/app.ts`: Helmet, CORS allowlist from `CLIENT_ORIGIN`, structured request logs, disabled `X-Powered-By`, 100kb default JSON body limit, and a 512kb JSON limit only on the exact dashboard paths. The web BFF caps forwarded bodies at 600,000 bytes. The BFF allowed path shape is `/api/backend/(admin|student)/<segment>(/<24-hex-id>)?`.
 
 ## Verification

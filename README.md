@@ -164,8 +164,8 @@ Web scripts:
 ## Known limitations and honest notes
 
 - **ImgBB live upload:** the application-side upload flow (session check, 5 MB/type validation, server-only API key, ImgBB request, error handling, URL persistence) is implemented and verified with invalid/unauthorized inputs, but a successful live ImgBB upload could not be verified in this environment: ImgBB responded with HTTP 400 code 103 ("You have been forbidden to use this website."). Users can still paste a direct image URL. Do not treat the live upload as verified until confirmed from a network where ImgBB accepts requests.
-- **Auxiliary workspace pages:** admin/student pages such as admin academics browser, exams, materials, announcements, moderation, students management, results, analytics, audit logs, team, settings, and student exams/learning/materials/performance/practice/questions/results/saved still use the per-user workspace snapshot with seeded/sample content. The requirement-specific surfaces listed above use real MongoDB-backed APIs.
-- **Not implemented yet:** Study Materials workflows, admin-authored/scheduled exams with published results, password reset, email verification, account suspension/deletion, audit logging for sensitive admin actions, and scheduled cleanup/retention for expired exam sessions.
+- **Auxiliary workspace pages:** admin/student pages such as admin academics browser, exams, announcements, moderation, students management, results, analytics, audit logs, team, settings, and student exams/learning/performance/practice/questions/results/saved still use the per-user workspace snapshot with seeded/sample content. The requirement-specific surfaces listed above (including Notes & PDF materials at `/notes`, `/admin/materials`, and `/dashboard/student/materials`) use real MongoDB-backed APIs.
+- **Not implemented yet:** admin-authored/scheduled exams with published results, password reset, email verification, account suspension/deletion, audit logging for sensitive admin actions, and scheduled cleanup/retention for expired exam sessions.
 
 ## Documentation
 
