@@ -276,6 +276,91 @@ describe('SHUNNO API application', () => {
     assert.equal(tooLarge.status, 413);
   });
 
+  it('protects notification, search, overview, academics and profile routes with internal auth and role checks', async () => {
+    const token = 'test-internal-token-0123456789abcdef';
+    const adminHeaders = {
+      authorization: `Bearer ${token}`,
+      'x-user-id': 'admin-1',
+      'x-user-role': 'admin',
+    };
+    const studentHeaders = {
+      authorization: `Bearer ${token}`,
+      'x-user-id': 'student-1',
+      'x-user-role': 'student',
+    };
+
+    const unauthenticated = await Promise.all([
+      fetch(`${baseUrl}/api/v1/admin/notifications`),
+      fetch(`${baseUrl}/api/v1/student/notifications`),
+      fetch(`${baseUrl}/api/v1/admin/search?q=math`),
+      fetch(`${baseUrl}/api/v1/student/search?q=math`),
+      fetch(`${baseUrl}/api/v1/admin/overview`),
+      fetch(`${baseUrl}/api/v1/admin/academics`),
+      fetch(`${baseUrl}/api/v1/admin/profile`),
+      fetch(`${baseUrl}/api/v1/student/profile`),
+    ]);
+    for (const response of unauthenticated) {
+      assert.equal(response.status, 401);
+    }
+
+    const forbidden = await Promise.all([
+      fetch(`${baseUrl}/api/v1/admin/notifications`, {
+        headers: studentHeaders,
+      }),
+      fetch(`${baseUrl}/api/v1/student/notifications`, {
+        headers: adminHeaders,
+      }),
+      fetch(`${baseUrl}/api/v1/admin/search?q=math`, {
+        headers: studentHeaders,
+      }),
+      fetch(`${baseUrl}/api/v1/student/search?q=math`, {
+        headers: adminHeaders,
+      }),
+      fetch(`${baseUrl}/api/v1/admin/overview`, { headers: studentHeaders }),
+      fetch(`${baseUrl}/api/v1/admin/academics`, { headers: studentHeaders }),
+      fetch(`${baseUrl}/api/v1/admin/profile`, { headers: studentHeaders }),
+      fetch(`${baseUrl}/api/v1/student/profile`, { headers: adminHeaders }),
+    ]);
+    for (const response of forbidden) {
+      assert.equal(response.status, 403);
+    }
+
+    const credentialed = await Promise.all([
+      fetch(`${baseUrl}/api/v1/admin/notifications`, { headers: adminHeaders }),
+      fetch(`${baseUrl}/api/v1/student/notifications`, {
+        headers: studentHeaders,
+      }),
+      fetch(`${baseUrl}/api/v1/admin/overview`, { headers: adminHeaders }),
+      fetch(`${baseUrl}/api/v1/admin/academics`, { headers: adminHeaders }),
+      fetch(`${baseUrl}/api/v1/admin/profile`, { headers: adminHeaders }),
+      fetch(`${baseUrl}/api/v1/student/profile`, { headers: studentHeaders }),
+    ]);
+    for (const response of credentialed) {
+      assert.equal(response.status, 503);
+    }
+
+    const invalidBodies = await Promise.all([
+      fetch(`${baseUrl}/api/v1/admin/search?q=`, { headers: adminHeaders }),
+      fetch(`${baseUrl}/api/v1/student/search`, { headers: studentHeaders }),
+      fetch(`${baseUrl}/api/v1/student/notifications`, {
+        method: 'PUT',
+        headers: { ...studentHeaders, 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'mark-all-read', extra: true }),
+      }),
+      fetch(`${baseUrl}/api/v1/admin/academics`, {
+        method: 'POST',
+        headers: { ...adminHeaders, 'content-type': 'application/json' },
+        body: JSON.stringify({ kind: 'subject', classId: 'invalid', name: 'X' }),
+      }),
+      fetch(`${baseUrl}/api/v1/admin/search?q=math&unknown=1`, {
+        headers: adminHeaders,
+      }),
+    ]);
+    for (const response of invalidBodies) {
+      assert.equal(response.status, 400);
+    }
+  });
+
   it('validates instant exam input and rejects unknown fields', async () => {
     const response = await fetch(`${baseUrl}/api/v1/exams/instant`, {
       method: 'POST',

@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { requestContext } from './middlewares/request-context.js';
 import { requestLogger } from './middlewares/request-logger.js';
 import { adminAcademicsRouter } from './modules/academic/admin-academics.routes.js';
+import { adminOverviewRouter } from './modules/admin-overview/admin-overview.routes.js';
 import { classesRouter } from './modules/academic/classes/class.routes.js';
 import { chaptersRouter } from './modules/academic/chapters/chapter.routes.js';
 import { adminQuestionsRouter } from './modules/academic/questions/question.admin.routes.js';
@@ -19,11 +20,19 @@ import {
 } from './modules/dashboard/dashboard.routes.js';
 import { examsRouter } from './modules/examinations/exam.routes.js';
 import { studentExamsRouter } from './modules/examinations/student-exam.routes.js';
+import {
+  adminNotificationsRouter,
+  studentNotificationsRouter,
+} from './modules/notifications/notification.routes.js';
 import { practiceRouter } from './modules/practice/practice.routes.js';
 import {
   adminProfileRouter,
   studentProfileRouter,
 } from './modules/profiles/profile.routes.js';
+import {
+  adminSearchRouter,
+  studentSearchRouter,
+} from './modules/search/search.routes.js';
 import { studentStatsRouter } from './modules/student-stats/student-stats.routes.js';
 import { AppError } from './shared/errors.js';
 
@@ -151,11 +160,16 @@ export function createApp(): Express {
   app.use('/api/v1/admin/dashboard', adminDashboardRouter);
   app.use('/api/v1/admin/questions', adminQuestionsRouter);
   app.use('/api/v1/admin/academics', adminAcademicsRouter);
+  app.use('/api/v1/admin/overview', adminOverviewRouter);
   app.use('/api/v1/admin/profile', adminProfileRouter);
+  app.use('/api/v1/admin/notifications', adminNotificationsRouter);
+  app.use('/api/v1/admin/search', adminSearchRouter);
   app.use('/api/v1/student/dashboard', studentDashboardRouter);
   app.use('/api/v1/student/exams', studentExamsRouter);
   app.use('/api/v1/student/profile', studentProfileRouter);
   app.use('/api/v1/student/stats', studentStatsRouter);
+  app.use('/api/v1/student/notifications', studentNotificationsRouter);
+  app.use('/api/v1/student/search', studentSearchRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

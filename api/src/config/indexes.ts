@@ -71,6 +71,19 @@ export const ACADEMIC_INDEXES: CollectionIndexes[] = [
       { key: { ownerId: 1, submittedAt: -1 }, name: 'owner_submitted' },
     ],
   },
+  {
+    collection: 'notifications',
+    indexes: [
+      { key: { userId: 1, role: 1, createdAt: -1 }, name: 'user_role_created' },
+      { key: { userId: 1, role: 1, read: 1 }, name: 'user_role_read' },
+      {
+        key: { dedupeKey: 1 },
+        name: 'unique_dedupe_key',
+        unique: true,
+        sparse: true,
+      },
+    ],
+  },
 ];
 
 export async function ensureIndexes(db: Db): Promise<void> {
