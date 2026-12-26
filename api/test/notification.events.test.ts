@@ -69,6 +69,7 @@ function createQuestion(overrides: Partial<AdminQuestion> = {}): AdminQuestion {
     options: ['A', 'B', 'C', 'D'],
     difficulty: 'medium',
     marks: 1,
+    examSources: [],
     correctIndexes: [0],
     explanation: 'An explanation.',
     status: 'published',

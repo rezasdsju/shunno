@@ -19,6 +19,7 @@ function createQuestion(subjectName: string): PublicQuestion {
     options: ['A', 'B', 'C', 'D'],
     difficulty: 'medium',
     marks: 1,
+    examSources: [],
   };
 }
 

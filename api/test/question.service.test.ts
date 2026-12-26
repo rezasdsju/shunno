@@ -112,6 +112,7 @@ describe('public question projection', () => {
       'classId',
       'className',
       'difficulty',
+      'examSources',
       'id',
       'marks',
       'options',
@@ -120,7 +121,23 @@ describe('public question projection', () => {
       'subjectName',
       'type',
     ]);
+    assert.deepEqual(publicQuestion.examSources, []);
     assert.notEqual(publicQuestion.options, document.options);
+  });
+
+  it('returns stored exam sources and defaults legacy documents to an empty list', () => {
+    const withSources = toPublicQuestion(
+      createQuestion({
+        examSources: ['DU(C) 12-13', 'এনবিয়ারের এর সহকারি রাজস্ব কর্মকর্তা'],
+      }),
+    );
+    assert.deepEqual(withSources.examSources, [
+      'DU(C) 12-13',
+      'এনবিয়ারের এর সহকারি রাজস্ব কর্মকর্তা',
+    ]);
+
+    const legacy = toPublicQuestion(createQuestion());
+    assert.deepEqual(legacy.examSources, []);
   });
 });
 

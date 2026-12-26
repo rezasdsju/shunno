@@ -63,10 +63,15 @@ function createFakeStore() {
       if (index < 0) {
         return { matchedCount: 0 };
       }
-      documents[index] = {
+      const next = {
         ...documents[index]!,
         ...((update.$set ?? {}) as Partial<QuestionDocument>),
       };
+      const unset = (update.$unset ?? {}) as Record<string, unknown>;
+      for (const key of Object.keys(unset)) {
+        delete (next as Record<string, unknown>)[key];
+      }
+      documents[index] = next;
       return { matchedCount: 1 };
     },
     deleteOne: async (filter: Record<string, unknown>) => {
@@ -247,5 +252,128 @@ describe('admin question management', () => {
       (error: unknown) =>
         error instanceof AppError && error.code === 'VALIDATION_ERROR',
     );
+  });
+
+  it('persists optional exam sources and removes the field when cleared', async () => {
+    const { documents, dependencies } = createFakeStore();
+
+    const withoutSources = await createAdminQuestion(
+      {
+        ...validInput,
+        question: 'What does the idiom "a piece of cake" mean?',
+      },
+      { userId: 'admin-1' },
+      dependencies,
+    );
+    assert.deepEqual(withoutSources.examSources, []);
+    const storedWithoutSources = documents.find(
+      (document) => String(document._id) === withoutSources.id,
+    );
+    assert.ok(storedWithoutSources);
+    assert.equal('examSources' in storedWithoutSources, false);
+
+    const created = await createAdminQuestion(
+      {
+        ...validInput,
+        question: 'What does the idiom "a blessing in disguise" mean?',
+        examSources: [' DU(C) 12-13 ', 'এনবিয়ারের এর সহকারি রাজস্ব কর্মকর্তা'],
+      },
+      { userId: 'admin-1' },
+      dependencies,
+    );
+    assert.deepEqual(created.examSources, [
+      'DU(C) 12-13',
+      'এনবিয়ারের এর সহকারি রাজস্ব কর্মকর্তা',
+    ]);
+    assert.deepEqual(
+      documents.find((document) => String(document._id) === created.id)
+        ?.examSources,
+      ['DU(C) 12-13', 'এনবিয়ারের এর সহকারি রাজস্ব কর্মকর্তা'],
+    );
+
+    const updated = await updateAdminQuestion(
+      created.id,
+      {
+        ...validInput,
+        question: 'What does the idiom "a blessing in disguise" mean?',
+        examSources: ['RU(A) 15-16'],
+      },
+      { userId: 'admin-1' },
+      dependencies,
+    );
+    assert.deepEqual(updated.examSources, ['RU(A) 15-16']);
+    assert.deepEqual(
+      documents.find((document) => String(document._id) === created.id)
+        ?.examSources,
+      ['RU(A) 15-16'],
+    );
+
+    const cleared = await updateAdminQuestion(
+      created.id,
+      {
+        ...validInput,
+        question: 'What does the idiom "a blessing in disguise" mean?',
+        examSources: [],
+      },
+      { userId: 'admin-1' },
+      dependencies,
+    );
+    assert.deepEqual(cleared.examSources, []);
+    const storedCleared = documents.find(
+      (document) => String(document._id) === created.id,
+    );
+    assert.ok(storedCleared);
+    assert.equal('examSources' in storedCleared, false);
+
+    const omitted = await updateAdminQuestion(
+      created.id,
+      {
+        ...validInput,
+        question: 'What does the idiom "a blessing in disguise" mean?',
+      },
+      { userId: 'admin-1' },
+      dependencies,
+    );
+    assert.deepEqual(omitted.examSources, []);
+  });
+
+  it('validates optional exam sources strictly', async () => {
+    const { documents, dependencies } = createFakeStore();
+    const invalidSources: unknown[] = [
+      'not-an-array',
+      [''],
+      ['   '],
+      ['x'.repeat(121)],
+      Array.from({ length: 51 }, (_, index) => `Exam ${index + 1}`),
+    ];
+
+    for (const examSources of invalidSources) {
+      await assert.rejects(
+        () =>
+          createAdminQuestion(
+            { ...validInput, examSources },
+            { userId: 'admin-1' },
+            dependencies,
+          ),
+        (error: unknown) =>
+          error instanceof AppError && error.code === 'VALIDATION_ERROR',
+      );
+    }
+
+    await assert.rejects(
+      () =>
+        createAdminQuestion(
+          {
+            ...validInput,
+            examSources: ['11th BCS'],
+            unexpectedField: true,
+          },
+          { userId: 'admin-1' },
+          dependencies,
+        ),
+      (error: unknown) =>
+        error instanceof AppError && error.code === 'VALIDATION_ERROR',
+    );
+    assert.equal(documents.length, 0);
   });
 });
