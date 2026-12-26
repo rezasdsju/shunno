@@ -22,7 +22,11 @@ import type {
   SubmitInstantExamInput,
 } from "@/lib/api/types";
 
+import { isLocalHostname, isLocalUrl } from "@/lib/site";
+
 const DEFAULT_API_TIMEOUT_MS = 10_000;
+const LOCAL_API_URL = "http://localhost:5000";
+const PRODUCTION_API_URL = "https://shunno-api.vercel.app";
 
 export class ApiError extends Error {
   readonly code: string;
@@ -50,9 +54,25 @@ export class ApiError extends Error {
 
 export function getApiBaseUrl(): string {
   const configuredUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
-  const baseUrl = configuredUrl || "http://localhost:5000";
 
-  return baseUrl.replace(/\/+$/, "");
+  // In a deployed browser or installed PWA on a non-localhost origin, never
+  // send API requests to localhost even if a stale/missing env was baked in.
+  if (typeof window !== "undefined") {
+    const runningLocally = isLocalHostname(window.location.hostname);
+    if (!runningLocally && (!configuredUrl || isLocalUrl(configuredUrl))) {
+      return PRODUCTION_API_URL;
+    }
+    return (configuredUrl || LOCAL_API_URL).replace(/\/+$/, "");
+  }
+
+  const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_URL);
+  if (configuredUrl && !(isVercel && isLocalUrl(configuredUrl))) {
+    return configuredUrl.replace(/\/+$/, "");
+  }
+
+  const fallback =
+    process.env.NODE_ENV === "production" ? PRODUCTION_API_URL : LOCAL_API_URL;
+  return fallback.replace(/\/+$/, "");
 }
 
 export type PublicQuestionListParams = {

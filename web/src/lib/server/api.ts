@@ -1,17 +1,27 @@
 import type { NextRequest } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getApiRole, isAdminRole } from "@/lib/roles";
+import { isLocalUrl } from "@/lib/site";
+
+const LOCAL_API_URL = "http://localhost:5000";
+const PRODUCTION_API_URL = "https://shunno-api.vercel.app";
 
 export type RequestSession = NonNullable<
   Awaited<ReturnType<Awaited<ReturnType<typeof getAuth>>["api"]["getSession"]>>
 >;
 
 export function getInternalApiBaseUrl(): string {
-  const baseUrl =
-    process.env.API_URL?.trim() ||
-    process.env.NEXT_PUBLIC_API_URL?.trim() ||
-    "http://localhost:5000";
-  return baseUrl.replace(/\/+$/, "");
+  const configuredUrl =
+    process.env.API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim();
+  const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_URL);
+
+  if (configuredUrl && !(isVercel && isLocalUrl(configuredUrl))) {
+    return configuredUrl.replace(/\/+$/, "");
+  }
+
+  const fallback =
+    process.env.NODE_ENV === "production" ? PRODUCTION_API_URL : LOCAL_API_URL;
+  return fallback.replace(/\/+$/, "");
 }
 
 export function getInternalToken(): string | undefined {

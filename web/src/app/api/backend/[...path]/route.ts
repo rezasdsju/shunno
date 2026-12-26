@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuth } from "@/lib/auth";
 import { getApiRole, isAdminRole } from "@/lib/roles";
+import { getInternalApiBaseUrl } from "@/lib/server/api";
 
 const ALLOWED_BACKEND_PATH = /^(admin|student)\/[a-z0-9-]+(\/[a-f0-9]{24})?$/;
 const MAX_DASHBOARD_BODY_BYTES = 600_000;
@@ -105,11 +106,7 @@ async function proxyBackendRequest(
     );
   }
 
-  const apiBaseUrl = (
-    process.env.API_URL?.trim() ||
-    process.env.NEXT_PUBLIC_API_URL?.trim() ||
-    "http://localhost:5000"
-  ).replace(/\/+$/, "");
+  const apiBaseUrl = getInternalApiBaseUrl();
   const targetUrl = `${apiBaseUrl}/api/v1/${joinedPath}${request.nextUrl.search}`;
   const requestId = request.headers.get("x-request-id") ?? undefined;
   const forwardHeaders = new Headers({
