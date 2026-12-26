@@ -19,6 +19,7 @@ export type PublicQuestion = {
   options: string[];
   difficulty: Difficulty;
   marks: number;
+  examSources: string[];
 };
 
 export type PaginationMeta = {
@@ -108,6 +109,7 @@ export type AdminQuestionInput = {
   status?: AdminQuestionStatus;
   code?: string;
   tags?: string[];
+  examSources?: string[];
 };
 
 export type AdminAcademicClass = PublicClass & {
