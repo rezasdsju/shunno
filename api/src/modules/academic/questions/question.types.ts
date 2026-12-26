@@ -44,6 +44,8 @@ export interface QuestionDocument {
   /** Optional authoring metadata used by admin CRUD and duplicate checks. */
   code?: string;
   tags?: string[];
+  /** Optional exam names/years this question appeared in, e.g. "DU(C) 12-13". */
+  examSources?: string[];
   dedupeKey?: string;
   createdBy?: string;
   createdAt?: Date;

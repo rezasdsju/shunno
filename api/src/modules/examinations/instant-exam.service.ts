@@ -279,6 +279,11 @@ function toView(
     questions: document.questions.map((question) => ({
       ...question,
       options: [...question.options],
+      examSources: Array.isArray(question.examSources)
+        ? question.examSources.filter(
+            (source): source is string => typeof source === 'string',
+          )
+        : [],
     })),
     ...(document.result ? { result: document.result } : {}),
   };

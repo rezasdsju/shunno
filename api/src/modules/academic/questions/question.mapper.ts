@@ -38,6 +38,7 @@ export type PublicQuestion = {
   options: string[];
   difficulty: Difficulty;
   marks: number;
+  examSources: string[];
 };
 
 export type AdminQuestion = PublicQuestion & {
@@ -69,6 +70,11 @@ export function toPublicQuestion(document: QuestionDocument): PublicQuestion {
     options: [...document.options],
     difficulty: document.difficulty,
     marks: document.marks,
+    examSources: Array.isArray(document.examSources)
+      ? document.examSources.filter(
+          (source): source is string => typeof source === 'string',
+        )
+      : [],
   };
 }
 

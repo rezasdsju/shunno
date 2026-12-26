@@ -84,6 +84,11 @@ export const adminQuestionInputSchema = z
       .max(20)
       .optional()
       .default([]),
+    examSources: z
+      .array(z.string().trim().min(1).max(120))
+      .max(50)
+      .optional()
+      .default([]),
   })
   .strict();
 
@@ -410,6 +415,9 @@ export async function createAdminQuestion(
     status: input.status ?? 'published',
     dedupeKey,
     tags: input.tags,
+    ...(input.examSources.length > 0
+      ? { examSources: input.examSources }
+      : {}),
     ...(input.code ? { code: input.code } : {}),
     createdBy: actor.userId,
     createdAt: now,
@@ -455,25 +463,32 @@ export async function updateAdminQuestion(
 
   await ensureUniqueQuestion(collection, dedupeKey, new ObjectId(id));
 
+  const updateSet: Record<string, unknown> = {
+    ...academic,
+    type: input.type,
+    question: input.question,
+    options,
+    correctAnswer,
+    explanation: input.explanation,
+    difficulty: input.difficulty,
+    marks: input.marks,
+    ...(input.status ? { status: input.status } : {}),
+    dedupeKey,
+    tags: input.tags,
+    ...(input.examSources.length > 0
+      ? { examSources: input.examSources }
+      : {}),
+    ...(input.code ? { code: input.code } : {}),
+    updatedAt: now,
+  };
+  const update: Record<string, unknown> = { $set: updateSet };
+  if (input.examSources.length === 0) {
+    update.$unset = { examSources: '' };
+  }
+
   const result = await collection.updateOne(
     { _id: new ObjectId(id) },
-    {
-      $set: {
-        ...academic,
-        type: input.type,
-        question: input.question,
-        options,
-        correctAnswer,
-        explanation: input.explanation,
-        difficulty: input.difficulty,
-        marks: input.marks,
-        ...(input.status ? { status: input.status } : {}),
-        dedupeKey,
-        tags: input.tags,
-        ...(input.code ? { code: input.code } : {}),
-        updatedAt: now,
-      },
-    },
+    update,
   );
 
   if (!result.matchedCount) {
