@@ -2,7 +2,7 @@
 
 SHUNNO is an educational platform for question banking, online examinations, practice tests, study materials and exam preparation, with Student and Administrator roles and Bangla/English support.
 
-> **Project status:** Implemented public surfaces include the API-backed Question Bank, Practice (subject/chapter selection, random pages of up to 10 questions, per-question answer review, Load More), server-scored Instant Examinations (subject and chapter scopes; signed-in students use owned attempts), the SHUNNO AI assistant (Gemini primary with fallback), the home page with auth-aware hero CTA and database-driven personalized exam suggestions, Better Auth email/password plus optional Google sign-in, and Bangla/English message catalogs. The role-protected Admin Console and Student Dashboard expose real MongoDB-backed APIs for admin overview, admin question CRUD, custom subject/chapter creation, profiles, notifications, search, student exam statistics/ranking and student-owned exam attempts. Auxiliary workspace pages inherited from the blueprint (for example admin materials/announcements/team/audit logs/settings and student learning/materials/practice/performance/results workspace pages) still render the per-user workspace snapshot and seeded/sample content; they are not production-managed domain workflows. Study Materials workflows, password reset and email verification are not implemented yet.
+> **Project status:** Implemented surfaces include the API-backed Question Bank, Practice (subject/chapter selection, random pages of up to 10 questions, per-question answer review, Load More), server-scored Instant Examinations (subject and chapter scopes; signed-in students use owned attempts), the SHUNNO AI assistant (Gemini primary with fallback), the home page with auth-aware hero CTA and database-driven personalized exam suggestions, Notes & PDF Library (Express API + Supabase Storage PDFs + MongoDB metadata, admin material management, inline preview/download), Better Auth email/password plus optional Google sign-in, and Bangla/English message catalogs. The role-protected Admin Console and Student Dashboard expose real MongoDB-backed APIs for admin overview, materials management, admin question CRUD, custom subject/chapter creation, profiles, notifications, search, student exam statistics/ranking and student-owned exam attempts. The web app is also an installable PWA (manifest, production-only service worker, offline fallback, update/install prompts). `mobile-app/` is a native React Native + Expo + TypeScript app sharing the same backend APIs, Better Auth session server, theme defaults (dark), Bangla/English catalogs, roles and data. Auxiliary workspace pages inherited from the blueprint (for example admin announcements/team/audit logs/settings and student learning/performance/results workspace pages) still render the per-user workspace snapshot and seeded/sample content; they are not production-managed domain workflows. Password reset, email verification and account lifecycle controls are not implemented yet.
 
 ## Live
 
@@ -22,15 +22,20 @@ SHUNNO is an educational platform for question banking, online examinations, pra
 - **Dashboards** — `/admin` and `/dashboard/student` are role-guarded in the UI and enforced by the BFF and Express API. The requirement-specific surfaces use real MongoDB-backed APIs (see below). Auxiliary workspace pages persist a per-user workspace snapshot and display seeded/sample workspace content.
 - **Notifications** — MongoDB-backed notifications for Admin and Student dashboards: bell with unread count, notifications page, mark read, mark all read, delete, click-through navigation, persistence across refresh, and automatic event notifications for exam submission/result, profile update and admin question creation.
 - **Dashboard Search** — Admin Dashboard search returns database questions, subjects, chapters and students; Student Dashboard search returns redacted public questions, catalog counts with published question counts, and the student's own submitted exams and notifications.
+- **Notes & PDF Library** — Express API with Supabase Storage PDF files and MongoDB metadata; admin management at `/admin/materials`, library at `/notes`, student library at `/dashboard/student/materials`; inline PDF preview, download tracking, URL-synced search/filters.
+- **PWA** — `/manifest.webmanifest`, conservative service worker (`web/public/sw.js`, registered only in production), offline fallback, install prompt and update toast; never caches admin, dashboard, login, register or API routes.
+- **Native mobile app** — `mobile-app/` (React Native + Expo + TypeScript + Expo Router): tabs for Home, Questions, Practice, Exams and Library; stack screens for auth, exam runner/result, note detail/download, profile, notifications, search, SHUNNO AI and admin overview. See [docs/mobile-app.md](docs/mobile-app.md).
 
 ## Technology stack
 
-- Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, `next-intl`, `next-themes`, Sonner
+- Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, `next-intl`, `next-themes`, Sonner, PWA manifest + service worker
 - Express.js, TypeScript, Zod, MongoDB, Helmet, CORS
-- Better Auth (email/password and optional Google OAuth)
+- Better Auth (email/password and optional Google OAuth) + `@better-auth/expo`
+- React Native 0.88, Expo SDK 58, Expo Router, TypeScript 6 (native app)
+- Supabase Storage for PDF notes (server-only secret key)
 - Gemini API for SHUNNO AI (server-only key)
 - ImgBB for profile image upload (server-only key)
-- Standalone npm packages in `api/` and `web/`; pnpm workspaces are not initialized
+- Three standalone npm packages in `api/`, `web/` and `mobile-app/`; pnpm workspaces are not initialized
 
 ## API setup
 
@@ -99,6 +104,7 @@ API environment variables (see `api/.env.example`):
 - `API_INTERNAL_TOKEN` — shared internal secret (minimum 32 characters), same value as `web/.env`; leave empty only if protected routes are not used
 - `GEMINI_API_KEY` — server-only Gemini key; leave blank to disable AI chat cleanly
 - `GEMINI_AI_MODEL` (default `gemini-3.5-flash-lite`), `GEMINI_AI_FALLBACK_MODEL` (default `gemini-3.6-flash`)
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (optional), `SUPABASE_SECRET_KEY`, `SUPABASE_BUCKET_NAME` — server-only Supabase Storage configuration for PDF notes (the secret key is never exposed to clients)
 
 API scripts:
 
@@ -138,7 +144,10 @@ Implemented routes and experiences:
 - `/api/profile/image` — authenticated multipart image upload proxy to ImgBB using server-only `IMGBB_API_KEY` (JPEG/PNG/WebP/GIF/AVIF up to 5 MB).
 - `/api/exams/[...path]` — same-origin proxy for public instant exam options/suggestions/create/fetch/submit with a strict path allowlist and body cap; attaches internal auth headers when a Better Auth session exists so signed-in attempts can be attributed.
 - `/api/ai/chat` — same-origin AI proxy to the Express API with a 120,000-byte body cap.
-- `/robots.txt` disallows `/admin`, `/dashboard`, `/api/`, `/login`, `/register`; `/sitemap.xml` lists home, `/question-bank`, `/practice`, and `/examinations`.
+- `/about`, `/privacy-policy` — public About Us and Privacy Policy pages linked from footer/sitemap.
+- `/notes` — authenticated Notes & PDF Library with URL-synced search/filters, inline preview, download; `/admin/materials` admin upload/manager; `/dashboard/student/materials` student library.
+- `/manifest.webmanifest` + `/sw.js` + `/offline.html` — PWA manifest, production-only service worker (never caches private/auth/API routes), offline fallback and install/update UX.
+- `/robots.txt` disallows `/admin`, `/dashboard`, `/api/`, `/login`, `/register`; `/sitemap.xml` lists home, `/question-bank`, `/practice`, `/examinations`, `/notes`, `/about` and `/privacy-policy`.
 
 Web environment variables (see `web/.env.example`):
 
@@ -161,11 +170,32 @@ Web scripts:
 - `npm run build` — create a production build
 - `npm start` — run the production server
 
+Better Auth also accepts native Expo origins (`shunno://`, `shunno://*`, `exp://`, `exp://*`) through the `@better-auth/expo` plugin for the mobile app.
+
+## Mobile app setup (`mobile-app/`)
+
+See [docs/mobile-app.md](docs/mobile-app.md) for screens, auth/data flow, release configuration, signing, Play Store readiness and APK distribution.
+
+```powershell
+cd mobile-app
+npm install
+Copy-Item .env.example .env   # set API/web origins reachable by the device/emulator
+npm run start
+```
+
+- `EXPO_PUBLIC_API_URL` — Express API origin (Android emulator `http://10.0.2.2:5000`, iOS simulator `http://localhost:5000`).
+- `EXPO_PUBLIC_WEB_URL` — Next.js origin used for Better Auth and BFF/proxies (Android emulator `http://10.0.2.2:3000`, iOS simulator `http://localhost:3000`; physical devices need a LAN IP or HTTPS URL).
+- `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED` — set `true` only when Google OAuth is configured on the web server.
+
+Scripts: `npm run start`, `npm run android`, `npm run ios`, `npm run typecheck`, `npm run lint`, `npm run export:android`, `npm run export:ios`. Release profiles live in `mobile-app/eas.json` (`development`, `preview` APK, `production` AAB). No APK/AAB has been built, signed or published yet; EAS credentials and a Play Console listing are required.
+
 ## Known limitations and honest notes
 
 - **ImgBB live upload:** the application-side upload flow (session check, 5 MB/type validation, server-only API key, ImgBB request, error handling, URL persistence) is implemented and verified with invalid/unauthorized inputs, but a successful live ImgBB upload could not be verified in this environment: ImgBB responded with HTTP 400 code 103 ("You have been forbidden to use this website."). Users can still paste a direct image URL. Do not treat the live upload as verified until confirmed from a network where ImgBB accepts requests.
-- **Auxiliary workspace pages:** admin/student pages such as admin academics browser, exams, announcements, moderation, students management, results, analytics, audit logs, team, settings, and student exams/learning/performance/practice/questions/results/saved still use the per-user workspace snapshot with seeded/sample content. The requirement-specific surfaces listed above (including Notes & PDF materials at `/notes`, `/admin/materials`, and `/dashboard/student/materials`) use real MongoDB-backed APIs.
-- **Not implemented yet:** admin-authored/scheduled exams with published results, password reset, email verification, account suspension/deletion, audit logging for sensitive admin actions, and scheduled cleanup/retention for expired exam sessions.
+- **Auxiliary workspace pages:** admin/student pages such as admin announcements, moderation, students management, results, analytics, audit logs, team, settings, and student learning/performance/practice/questions/results/saved still use the per-user workspace snapshot with seeded/sample content. Requirement-specific surfaces (overview, admin questions, custom academics, admin materials, profiles, notifications, search, student stats, owned exams, Notes & PDF materials at `/notes`, `/admin/materials`, and `/dashboard/student/materials`) use real MongoDB-backed APIs.
+- **Native release artifacts:** `mobile-app/` passes typecheck, lint and Android JS export, and release config exists, but no APK/AAB/IPA has been built, signed, uploaded to Google Play, or distributed via GitHub Releases/website in this environment. `expo-doctor` could not complete its online Expo API check due to network restrictions. Mobile admin scope is read-only overview/review plus shared profile/notifications/search; full admin management remains web-only. Advanced 3D animations are not implemented (native transitions/animations are).
+- **PWA runtime checks:** manifest/service worker/offline fallback compile and are wired into the Next.js layout; full Lighthouse/install-prompt verification and deployed HTTPS caching checks were not re-run in this cycle.
+- **Not implemented yet:** admin-authored/scheduled exams with published results, password reset, email verification, account suspension/deletion (required before Play Store release if account creation is enabled), audit logging for sensitive admin actions, and scheduled cleanup/retention for expired exam sessions.
 
 ## Documentation
 
@@ -175,5 +205,6 @@ Web scripts:
 - [Database Design](docs/database-design.md) — MongoDB collections, indexes and data ownership.
 - [Security](docs/security.md) — authentication, internal BFF/API auth, secrets and pending security work.
 - [Project Structure](docs/project-structure.md) — current repository layout.
-- [Development Progress](docs/development-progress.md) — completed, verified and pending work.
+- [Development Progress](docs/development-progress.md) — completed, verified and pending work with the requirements completion table.
+- [Mobile App & PWA](docs/mobile-app.md) — native app architecture, auth/data flow, release/signing and Play Store checklist.
 - Reference documents (read-only): `docs/bluprint.md`, `docs/blueprint_2.md`, `docs/requirements-bangla.md`.

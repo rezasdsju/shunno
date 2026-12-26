@@ -1,6 +1,6 @@
 # SHUNNO — Architecture
 
-**Status:** The Express API and Next.js web app implement public API-backed Question Bank, Practice and server-scored Instant Examinations; the SHUNNO AI assistant; Better Auth with profiles; `next-intl` Bangla/English UI; and role-protected Admin Console and Student Dashboard surfaces backed by real MongoDB APIs (overview, questions, custom academics, profiles, notifications, search, student statistics/ranking and owned exam attempts). Auxiliary dashboard workspace pages still render persisted seeded/sample workspace snapshots. Study Materials and admin-authored/scheduled exams are pending.
+**Status:** The Express API and Next.js web app implement public API-backed Question Bank, Practice and server-scored Instant Examinations; the SHUNNO AI assistant; Better Auth with profiles; `next-intl` Bangla/English UI; Notes & PDF Library (Supabase Storage + MongoDB); PWA support (manifest, conservative service worker, offline fallback, install/update UX); and role-protected Admin Console and Student Dashboard surfaces backed by real MongoDB APIs (overview, questions, custom academics, materials/notes, profiles, notifications, search, student statistics/ranking and owned exam attempts). `mobile-app/` is a React Native + Expo + TypeScript client sharing the same APIs, Better Auth server, roles, theme and localization; release config exists but store artifacts are not built/published. Auxiliary dashboard workspace pages still render persisted seeded/sample workspace snapshots. Admin-authored/scheduled exams are pending.
 
 ## Technology stack
 
@@ -14,7 +14,10 @@
 | Authentication | Better Auth (email/password, optional Google OAuth) + shared internal BFF token | Better Auth sessions in `web/`; protected APIs require `API_INTERNAL_TOKEN` + forwarded user headers |
 | AI | Google Gemini API (primary + fallback model) | Server-only key in `api/`, called through `/api/v1/ai/chat` and the `/api/ai/chat` web proxy |
 | Image upload | ImgBB API | Server-only key in `web/src/app/api/profile/image/route.ts`; live upload blocked in the current environment (see Known limitations) |
-| Package management | npm, standalone packages | `api/` and `web/` are separate npm packages; pnpm workspaces are not initialized |
+| Notes storage | Supabase Storage + MongoDB `notes` | Server-only secret key in `api/`, PDF validation, streamed downloads |
+| PWA | Next.js manifest + `web/public/sw.js` | Manifest route, production-only service worker, offline fallback, install/update manager |
+| Mobile app | React Native 0.88, Expo SDK 58, Expo Router, TypeScript 6, `@better-auth/expo` | Implemented in `mobile-app/`; release config prepared, no store artifacts yet |
+| Package management | npm, standalone packages | `api/`, `web/` and `mobile-app/` are separate npm packages; pnpm workspaces are not initialized |
 
 ## API architecture (`api/`)
 
@@ -79,7 +82,7 @@ api/src/
 - **Search:** strict query length 1–100; admin search returns DB questions/subjects/chapters/students; student search returns redacted public questions, catalog with published counts, and the student's own submitted exams and notifications.
 - **Admin overview:** aggregates DB counts, difficulty mix, recent questions/submissions and top subjects without leaking question answers/explanations.
 - **AI:** strict message validation, Gemini primary/fallback calls with `x-goog-api-key`, typed errors (`503 AI_NOT_CONFIGURED`, `502 AI_UPSTREAM_ERROR`), and an in-memory 30 requests/minute per-IP limit (`429 RATE_LIMITED`).
-- **API tests (72 passing across 18 suites on 2026-12-25):** app/security/health/payload limits, public and admin questions, practice, instant exams (including ownership attribution and access control), student stats, admin overview, profiles, notifications and events, search, AI, dashboard workspaces.
+- **API tests (77 passing across 20 suites on 2026-12-26):** app/security/health/payload limits, public and admin questions, practice, instant exams (including ownership attribution and access control), student stats, admin overview, profiles, notifications and events, search, AI, notes, dashboard workspaces.
 
 ## Web architecture (`web/`)
 
@@ -112,6 +115,22 @@ api/src/
   - Student: overview statistics/ranking (`/api/backend/student/stats`), owned exams (`/api/backend/student/exams*`), profile (`/api/profile`), notifications (`/api/backend/student/notifications` + shared context), search (`/api/backend/student/search`).
 - Auxiliary admin/student workspace pages still render persisted sample workspace data; they are not production domain services.
 
+### PWA (`web/`)
+
+- `web/src/app/manifest.ts` serves `/manifest.webmanifest` (standalone, icons, shortcuts); generated icons live in `web/public/icons/` plus `web/src/app/icon.png`, `apple-icon.png` and `web/public/apple-touch-icon.png`.
+- `web/public/sw.js` handles only same-origin GET requests. It never caches `/admin`, `/dashboard`, `/login`, `/register` or `/api`; public navigations are network-first with a bounded page cache and `/offline.html` fallback; `/_next/static/*`, icons and manifest are cache-first. `web/next.config.ts` sets `Cache-Control: no-cache, no-store, must-revalidate` and `Service-Worker-Allowed: /` for `/sw.js`.
+- `web/src/components/pwa/pwa-manager.tsx` registers `/sw.js` only in production, prompts to reload when a waiting worker is replaced, prompts installation on `beforeinstallprompt`, and shows an offline banner. It is mounted in `web/src/app/layout.tsx`; manifest/theme metadata and viewport are set there as well.
+
+## Mobile architecture (`mobile-app/`)
+
+- **Stack:** Expo SDK 58, React Native 0.88, Expo Router, TypeScript 6, React 19 with React Compiler enabled, ESLint 9 flat config (`eslint-config-expo`). No pnpm workspace; dependencies live in `mobile-app/package.json`.
+- **Navigation:** root `Stack` wraps bottom tabs (`Home`, `Questions`, `Practice`, `Exams`, `Library`) with modal/stack routes for login/register, exam runner/result (`exam/[sessionId]`), note detail (`note/[noteId]`), profile, notifications, search, AI chat, admin overview and not-found.
+- **Providers:** theme (`useTheme`, dark default persisted as `shunno-mobile-theme`), i18n (`useI18n`, English/Bangla synchronized catalogs persisted as `shunno-mobile-language`), toast and safe-area/gesture/splash providers.
+- **Auth:** `src/lib/auth-client.ts` creates a Better Auth client with `expoClient({ scheme: "shunno", storage: SecureStore })` against `EXPO_PUBLIC_WEB_URL`. The web Better Auth server registers `expo()` and trusts `shunno://`, `shunno://*`, `exp://`, `exp://*`. Protected requests call web BFF/proxies with the stored session cookie (`authClient.getCookie()`) and never carry server secrets.
+- **Data clients:** `src/lib/api/public.ts` calls Express `/api/v1/questions`, practice, instant exam and AI endpoints; `src/lib/api/authed.ts` calls web proxies (`/api/notes*`, `/api/profile*`) and BFF (`/api/backend/{role}/student exams, stats, notifications, search, admin overview`); `src/lib/api/http.ts` maps errors with timeouts and `toApiErrorMessage`.
+- **Feature parity:** Home dashboard/suggestions/stats/recent attempts; Questions filters/search/pagination; Practice random 10-question sets with server review and Load More; Exams builder and owned student attempts; Exam runner with server-synced countdown, auto-submit, review and hardware-back confirmation; Notes library/detail with PDF download/share; Profile edit with photo-library ImgBB upload; Notifications; role-aware Search; SHUNNO AI chat; Admin overview/recent submissions. Full admin management (question CRUD, material upload, academics creation) remains web-only.
+- **Release config:** `app.json` (bundle IDs `com.shunno.app`, scheme `shunno`, icons/splash, photo-library permission only, camera/mic disabled) and `eas.json` (`development`, `preview` APK, `production` AAB with autoIncrement, submit placeholder). See `docs/mobile-app.md`.
+
 ## Data flow and boundaries
 
 ```text
@@ -124,8 +143,12 @@ Browser → /examinations (signed-in student)
 Browser → /login, /register → Better Auth handlers → MongoDB auth collections
 
 Browser → /admin/*, /dashboard/student/*
-        → profile/notifications/search/stats/overview/questions/academics via BFF or dedicated proxies
+        → profile/notifications/search/stats/overview/questions/academics/notes via BFF or dedicated proxies
         → Better Auth session + role check → Bearer API_INTERNAL_TOKEN + X-User-* → Express RBAC routes → MongoDB
+
+Native app → Better Auth /api/auth/* (cookie in SecureStore)
+           → public Express /api/v1/* directly
+           → web BFF/proxies with session cookie → Express RBAC routes → MongoDB
 ```
 
 ## Architecture decisions and pending work
@@ -134,5 +157,7 @@ Browser → /admin/*, /dashboard/student/*
 - The web BFF plus shared internal token is the API authentication boundary for protected/admin/student APIs. Public academic, practice, public instant-exam and AI endpoints stay unauthenticated. Do not expose `API_INTERNAL_TOKEN`, `GEMINI_API_KEY`, or `IMGBB_API_KEY` to browsers or widen BFF paths without review.
 - Owned student exam attempts feed personal statistics/ranking and notifications; anonymous public attempts remain possible by design. Session cleanup/TTL and scheduled exams remain pending.
 - Replace sample auxiliary workspace data with production domain APIs incrementally while preserving the role boundary.
+- The native app and PWA reuse the same Better Auth/session/RBAC boundary; mobile and PWA never hold server secrets. Keep `mobile-app` feature behavior synchronized with web/API changes.
 - Next `cacheComponents` requires dynamic hooks (`usePathname`, `params`, `new Date()`) to stay inside `Suspense` or be avoided in prerender paths.
 - **Known limitation:** live ImgBB upload success is blocked in the current environment (ImgBB HTTP 400 code 103 forbidden); the integration's validation/auth/error handling are implemented and verified, and URL-based image entry remains available.
+- **Release limitation:** Android APK/AAB and iOS builds, signing, Play Store submission, Closed Testing and GitHub Releases/website APK distribution are documented and configured but not executed in this environment.

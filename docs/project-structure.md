@@ -1,6 +1,6 @@
 # SHUNNO — Project Structure
 
-**Status:** Reflects the current repository: Express API with public academic/question-bank/practice/instant-exam/AI endpoints and protected admin/student APIs (dashboard workspaces, overview, questions, academics, profiles, notifications, search, student exams, stats); Next.js web app with public Question Bank, Practice, Examinations, home sections/footer, SHUNNO AI, Better Auth, profiles, same-origin BFF/proxies, and role-protected Admin Console and Student Dashboard. `docs/bluprint.md`, `docs/blueprint_2.md` and `docs/requirements-bangla.md` are read-only reference documents.
+**Status:** Reflects the current repository: Express API with public academic/question-bank/practice/instant-exam/AI endpoints, authenticated Notes PDF API, and protected admin/student APIs (dashboard workspaces, overview, questions, academics, profiles, notifications, search, notes, student exams, stats); Next.js web app with public Question Bank, Practice, Examinations, home sections/footer, SHUNNO AI, Better Auth, profiles, Notes library, same-origin BFF/proxies, PWA support, and role-protected Admin Console and Student Dashboard; and `mobile-app/` (React Native + Expo + TypeScript) sharing the same backend/auth/theme/localization. `docs/bluprint.md`, `docs/blueprint_2.md` and `docs/requirements-bangla.md` are read-only reference documents.
 
 ```text
 shunno/
@@ -65,11 +65,13 @@ shunno/
 ├── web/                              # Next.js App Router frontend (standalone npm package)
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── layout.tsx            # metadata, fonts, providers
+│   │   │   ├── layout.tsx            # metadata, viewport, fonts, providers, PWA manager
+│   │   │   ├── manifest.ts           # /manifest.webmanifest (installable PWA metadata, icons, shortcuts)
+│   │   │   ├── icon.png, apple-icon.png
 │   │   │   ├── globals.css
 │   │   │   ├── icon.svg
 │   │   │   ├── robots.ts             # public crawl rules + disallowed private/auth/API paths
-│   │   │   ├── sitemap.ts            # home + /question-bank + /practice + /examinations
+│   │   │   ├── sitemap.ts            # public routes (home, question bank, practice, examinations, notes, about, privacy)
 │   │   │   ├── (site)/
 │   │   │   │   ├── layout.tsx        # Suspense-wrapped site header + shared footer
 │   │   │   │   ├── page.tsx          # home hero, DB suggestions, AI callout, home sections, JSON-LD
@@ -85,9 +87,10 @@ shunno/
 │   │   │   │   ├── profile/          # profile GET/PUT proxy + Better Auth sync
 │   │   │   │   ├── profile/image/    # authenticated ImgBB upload proxy
 │   │   │   │   ├── exams/[...path]/  # instant exam proxy (optional auth for ownership)
-│   │   │   │   └── ai/chat/          # SHUNNO AI proxy
-│   │   │   ├── admin/                # role-guarded admin workspace routes
-│   │   │   └── dashboard/            # role-guarded student workspace routes
+│   │   │   │   ├── ai/chat/          # SHUNNO AI proxy
+│   │   │   │   └── notes/, admin/notes/ # protected Notes/PDF proxies
+│   │   │   ├── admin/                # role-guarded admin workspace routes (incl. materials notes manager)
+│   │   │   ├── dashboard/            # role-guarded student workspace routes (incl. materials notes library)
 │   │   ├── components/
 │   │   │   ├── layout/               # site header, footer, mobile nav, user menu, AI dialog
 │   │   │   ├── home/                 # hero, hero visual, home sections, DB exam suggestions, AI callout
@@ -97,6 +100,7 @@ shunno/
 │   │   │   ├── profile/              # shared ProfileSettings (URL/upload image, class selection)
 │   │   │   ├── auth/                 # login/register forms + Google icon
 │   │   │   ├── providers/            # theme, intl, Bengali font, toaster
+│   │   │   ├── pwa/                  # PwaManager (SW registration, install/update UX, offline banner)
 │   │   │   ├── shared/               # brand logo, toggles, skip link, avatar, workspace gate
 │   │   │   ├── ui/                   # shadcn/ui primitives
 │   │   │   ├── admin/                # admin shell (search/notifications), UI primitives, feature editors/dialogs
@@ -127,13 +131,33 @@ shunno/
 │   │   │   ├── admin/en.json, bn.json
 │   │   │   └── student/en.json, bn.json
 │   │   └── types/next-intl.d.ts
-│   ├── .env.example                  # placeholders only (internal token, ImgBB, OAuth, Better Auth, DB)
+│   ├── public/                         # sw.js (service worker), offline.html, icons/, apple-touch-icon.png
+│   ├── .env.example                  # placeholders only (internal token, ImgBB, OAuth, Better Auth, DB, Supabase)
 │   ├── components.json
 │   ├── eslint.config.mjs
 │   ├── next.config.ts
 │   ├── package.json
 │   ├── package-lock.json
 │   └── tsconfig.json
+├── mobile-app/                        # React Native + Expo + TypeScript native app (standalone npm package)
+│   ├── src/
+│   │   ├── app/                       # expo-router routes: (tabs)/*, auth/*, exam/[sessionId], note/[noteId],
+│   │   │                              # profile, notifications, search, ai, admin/index, +not-found
+│   │   ├── components/ui/             # theme-aware UI kit (Screen, Button, Card, TextField, SelectField, states, ...)
+│   │   ├── i18n/                      # en.ts, bn.ts catalogs + provider + types
+│   │   ├── lib/
+│   │   │   ├── api/                   # http, public, authed clients, DTO types
+│   │   │   ├── auth-client.ts         # Better Auth expoClient + SecureStore
+│   │   │   ├── session.ts             # useAppSession hook
+│   │   │   ├── config.ts              # EXPO_PUBLIC_* origins + scheme
+│   │   │   └── format.ts
+│   │   ├── providers/                 # toast provider
+│   │   └── theme/                     # dark-default tokens + provider
+│   ├── assets/                        # icon, adaptive-icon, splash-icon, favicon PNGs
+│   ├── app.json                       # Expo config (name, scheme, bundle IDs, permissions, plugins)
+│   ├── eas.json                       # EAS build profiles (development, preview APK, production AAB)
+│   ├── .env.example                   # public API/web origins + Google auth flag (no secrets)
+│   ├── babel.config.js, eslint.config.js, tsconfig.json, package.json, package-lock.json
 └── docs/
     ├── requirements.md
     ├── architecture.md
@@ -142,6 +166,7 @@ shunno/
     ├── security.md
     ├── project-structure.md
     ├── development-progress.md
+    ├── mobile-app.md                  # native app + PWA, release/signing, Play Store readiness
     ├── bluprint.md                   # read-only reference blueprint
     ├── blueprint_2.md                # read-only reference blueprint
     └── requirements-bangla.md        # read-only reference requirements
@@ -149,8 +174,9 @@ shunno/
 
 ## Package boundaries
 
-- `api/` is an independent npm package. It runs with `tsx` in development and compiles TypeScript to `dist/` for `npm start`. It owns public academic/question-bank/practice/exam/AI endpoints and protected admin/student APIs (including dashboard workspace persistence).
-- `web/` is an independent Next.js package. Better Auth runs inside `web/`; the Express API is not the auth server. The BFF (`web/src/app/api/backend/[...path]/route.ts`) verifies the Better Auth session/role and calls Express with the shared internal token. Dedicated proxies handle profile sync, ImgBB image upload, public/owned instant exams, and AI chat.
+- `api/` is an independent npm package. It runs with `tsx` in development and compiles TypeScript to `dist/` for `npm start`. It owns public academic/question-bank/practice/exam/AI endpoints, the Notes API, and protected admin/student APIs (including dashboard workspace persistence).
+- `web/` is an independent Next.js package and PWA host. Better Auth runs inside `web/`; the Express API is not the auth server. The BFF (`web/src/app/api/backend/[...path]/route.ts`) verifies the Better Auth session/role and calls Express with the shared internal token. Dedicated proxies handle profile sync, ImgBB image upload, public/owned instant exams, AI chat and Notes. `web/src/lib/auth.ts` also registers the Better Auth Expo plugin for native app origins.
+- `mobile-app/` is an independent React Native + Expo package. It uses the same Express public APIs directly and calls web BFF/proxies with the SecureStore-backed Better Auth session cookie for protected data; it contains no server secrets. Release configuration exists, but no APK/AAB/IPA artifacts are built or published in the repository.
 - `web/src/lib/admin/` and `web/src/lib/student/` hold workspace models, sample/seed data and API-backed stores using `web/src/lib/dashboard-api.ts`. Requirement-specific dashboard pages call DB-backed APIs; remaining auxiliary workspace pages still rely on persisted sample snapshots and are not production domain services.
 - `web/src/lib/api/` is the browser-to-API data path for public and owned exam features; protected dashboard calls go through `/api/backend/*` or the dedicated same-origin proxies.
 - `.gitignore` excludes dependencies, build output (`.next/`, `dist/`), `.env` files, logs, coverage, runtime files and OS/editor files. Generated files such as `web/next-env.d.ts` and `web/tsconfig.tsbuildinfo` are not tracked.

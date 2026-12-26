@@ -4,7 +4,7 @@
 
 - SHUNNO is an educational platform covering a question bank, online examinations, practice tests, and study materials with Student and Administrator roles and Bangla/English support.
 - `docs/bluprint.md` and `docs/blueprint_2.md` are read-only reference blueprints. `docs/requirements-bangla.md` is also read-only reference requirements. Do not modify them. Use them for product direction; document only what is actually implemented in the other docs.
-- The repository has two standalone npm packages: `api/` (Express.js + TypeScript + MongoDB) and `web/` (Next.js App Router + TypeScript + Tailwind CSS + shadcn/ui + Better Auth). pnpm workspaces are not initialized.
+- The repository has three standalone npm packages: `api/` (Express.js + TypeScript + MongoDB), `web/` (Next.js App Router + TypeScript + Tailwind CSS + shadcn/ui + Better Auth), and `mobile-app/` (React Native + Expo + TypeScript). pnpm workspaces are not initialized.
 - Implemented product surfaces today:
   - Public API-backed Question Bank (`/question-bank`) with subject and subject+chapter filters.
   - Public server-scored Instant Examinations (`/examinations`, `/examinations/[sessionId]`); signed-in students use the authenticated student-owned exam endpoints through the BFF so attempts feed dashboard stats/ranking.
@@ -16,7 +16,9 @@
   - Public info pages: About Us (`/about`) and Privacy Policy (`/privacy-policy`) linked from the footer and sitemap.
   - Notes & PDF Library (`/notes`, `/admin/materials`, `/dashboard/student/materials`) with Express API, Supabase Storage PDF files, MongoDB `notes` metadata, URL-synced server-side search/filters, inline PDF preview, and download tracking.
   - Government Job Preparation → English content in MongoDB: 15 chapters and 60 published MCQs (4 options, correct answers, EN/BN explanations).
-- Auxiliary admin/student workspace pages inherited from the blueprint (for example materials, announcements, team, audit logs, settings, some student workspace pages) still render the per-user workspace snapshot and seeded/sample workspace content. Do not describe those specific auxiliary pages as production-managed domain workflows.
+  - Web PWA support (`web/src/app/manifest.ts`, `web/public/sw.js`, `web/public/offline.html`, `web/src/components/pwa/pwa-manager.tsx`): installable manifest, conservative service worker registered only in production, offline fallback page, update toast and install prompt; never caches private/auth/API routes.
+  - Native mobile app (`mobile-app/`, React Native + Expo + TypeScript + Expo Router): tabs for Home, Questions, Practice, Exams and Library (Notes); stack screens for auth, exam runner/result, note detail/download, profile (theme/language/image upload), notifications, search, SHUNNO AI and admin overview. Uses the same Better Auth server, BFF/API endpoints, theme defaults (dark), Bangla/English catalogs and data. Mobile admin scope is read-only overview/review plus shared profile/notifications/search; full admin management remains web-only. Release configuration exists (`app.json`, `eas.json`), but no APK/AAB has been built, signed or published.
+- Auxiliary admin/student workspace pages inherited from the blueprint (for example admin academic tree/exams, announcements, team, audit logs, settings, some student workspace pages) still render the per-user workspace snapshot and seeded/sample workspace content. Do not describe those specific auxiliary pages as production-managed domain workflows. Notes & PDF management (`/notes`, `/admin/materials`, `/dashboard/student/materials`) is DB-backed.
 
 ## Non-negotiable rules
 
@@ -24,6 +26,7 @@
 - Never put real credentials or secrets in tracked files, docs, chat, or examples. Copy local `.env` files from `.env.example` and fill values locally. `.env` files are git-ignored. Never print local `API_INTERNAL_TOKEN`, Gemini, ImgBB, OAuth, or auth secret values in logs or chat.
 - Do not treat workspace/sample data as production domain workflows. The `/admin` console and `/dashboard/student` dashboard persist a per-user workspace snapshot through the BFF/Express API, and their requirement-specific surfaces (overview, questions, academics, profiles, stats/ranking, notifications, search, owned exams) use real MongoDB-backed APIs. Remaining auxiliary workspace pages remain seeded/sample data.
 - API authentication/RBAC uses the web BFF to verify the Better Auth session and role, then forward the shared internal bearer token plus `X-User-Id`, `X-User-Role`, and optional `X-User-Email`; Express verifies the token and enforces route roles (`admin` or `student`). Protected APIs include dashboard snapshots, admin questions/academics/overview/search/profile/notifications, and student stats/exams/profile/notifications/search. Public academic, question-bank, practice, public instant-exam, suggestion, and AI endpoints are intentionally unauthenticated. Do not widen the BFF allowlist, expose `API_INTERNAL_TOKEN` to the browser, or claim end-user API authentication beyond this boundary.
+- Native mobile authentication uses the same Better Auth server through `@better-auth/expo` (`expoClient` with `expo-secure-store`) against `EXPO_PUBLIC_WEB_URL`; the web Better Auth config registers the `expo()` plugin and trusts `shunno://`, `shunno://*`, `exp://`, `exp://*`. Protected mobile calls go to the web BFF/proxies with the stored session cookie obtained from `authClient.getCookie()`. Never ship `API_INTERNAL_TOKEN`, Gemini, ImgBB, OAuth or auth secrets in `mobile-app/` or `EXPO_PUBLIC_*` variables. Keep the service worker from caching `/admin`, `/dashboard`, `/login`, `/register` and `/api` paths.
 - Never expose `correctAnswer`, `explanation`, or `answerKey` in public question payloads or active instant-exam session payloads. Correct answers and explanations may appear only in review data: submitted instant-exam results and the dedicated Practice per-question answer-review endpoint (`POST /api/v1/practice/questions/:id/answer`). Keep projection and DTO allowlist redaction in place.
 
 ## Engineering principles
@@ -66,6 +69,10 @@ npm run typecheck; if ($LASTEXITCODE -eq 0) { npm test }; if ($LASTEXITCODE -eq 
 # Web
 cd web
 npm run typecheck; if ($LASTEXITCODE -eq 0) { npm run lint }; if ($LASTEXITCODE -eq 0) { npm run build }
+
+# Mobile
+cd mobile-app
+npm run typecheck; if ($LASTEXITCODE -eq 0) { npm run lint }; if ($LASTEXITCODE -eq 0) { npm run export:android }
 ```
 
 - API tests use Node's test runner via `tsx`; unit tests may use fake collections. When a local MongoDB is configured (`api/.env`), also run a runtime smoke covering `/health/ready`, public `/api/v1/*` (question bank, practice, instant exams), internal auth/RBAC (`401`/`403`/`200`), custom academics/question CRUD, profiles, notifications/events, stats/ranking, search, overview, the BFF (`401`, path `404`, role checks), and web route renders/guards before reporting completion. Restart the API process after changing local `.env` so `API_INTERNAL_TOKEN` is loaded. Restore/clean up smoke test data and preserve baseline collections.

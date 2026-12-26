@@ -1,6 +1,6 @@
 # SHUNNO — Database Design
 
-**Status:** Current MongoDB usage covers Better Auth collections in `web/`; academic content collections plus `profiles`, `admin_dashboards`, `student_dashboards`, `exam_sessions` and `notifications` in `api/`. Index definitions live in `api/src/config/indexes.ts` and can be created with `npm run indexes`. TTL/cleanup and production domain collections remain pending.
+**Status:** Current MongoDB usage covers Better Auth collections in `web/`; academic content collections plus `profiles`, `admin_dashboards`, `student_dashboards`, `exam_sessions`, `notifications` and `notes` in `api/`. Index definitions live in `api/src/config/indexes.ts` and can be created with `npm run indexes`. TTL/cleanup and production domain collections remain pending.
 
 ## Environment and ownership
 
@@ -82,6 +82,7 @@ Indexes: `{ status: 1, name: 1 }`, `{ subjectId: 1, name: 1 }`, `{ classId: 1, n
 | `status` | `active` \| `inactive` \| `draft` \| `review` \| `published` \| `archived` | Public API returns only `active` and `published` |
 | `code` | string? | Optional admin-supplied code (max 60) |
 | `tags` | string[] | Optional (up to 20 tags of 1–40 chars) |
+| `examSources` | string[]? | Optional (up to 50 exam names/years of 1–120 chars, e.g. `11th BCS`, `DU(C) 12-13`). Omitted when empty; API DTOs always expose `examSources: string[]` (`[]` for legacy records) |
 | `dedupeKey` | string? | Generated from normalized question/academic content; sparse unique index prevents duplicates |
 | `createdBy` | string? | Admin user id from `X-User-Id` for admin-created questions |
 | `createdAt`, `updatedAt` | Date | Admin timestamps |
@@ -194,14 +195,41 @@ Automatic events:
 - Profile save → `profile_updated` for that user (href to admin or student profile page).
 - Admin question creation → `question_created` for all admin users (dedupe base `question-created:<questionId>`, href `/admin/questions/<questionId>`).
 
+## Notes collection (`api/`)
+
+### `notes`
+
+PDF study-material metadata stored in MongoDB; the PDF binary lives in Supabase Storage (`storagePath` is never exposed in DTOs). Implemented in `api/src/modules/notes/`.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `_id` | ObjectId | Returned as `id` |
+| `title` | `{ en: string, bn: string }` | `titleEn` required; `titleBn` defaults to English when omitted |
+| `description` | string | Optional, max 1000 chars |
+| `classId`, `className` | ObjectId \| null, string \| null | Optional verified class with denormalized name |
+| `subjectId`, `subjectName` | ObjectId \| null, string \| null | Optional verified subject with denormalized name |
+| `chapterId`, `chapterName` | ObjectId \| null, string \| null | Optional verified chapter (must belong to subject) with denormalized name |
+| `status` | `published` \| `draft` | Defaults to `published`; drafts are only visible to admins |
+| `tags` | string[] | Up to 10 trimmed tags (1–40 chars) |
+| `fileName` | string | Sanitized display filename forced to `.pdf` |
+| `storagePath` | string | Internal Supabase object path (`notes/<timestamp>-<uuid>-<slug>.pdf`); excluded from DTOs |
+| `mimeType` | `application/pdf` | Validated PDF |
+| `fileSizeBytes` | number | ≤ 20 MB, `%PDF-` magic bytes verified |
+| `downloads` | number | Incremented on `GET .../file?download=1` |
+| `uploadedBy` | string | Better Auth admin user id |
+| `uploadedByName` | string \| null | Uploader display name |
+| `createdAt`, `updatedAt` | Date | Timestamps |
+
+Indexes: `{ status: 1, createdAt: -1 }` (`status_created`), `{ status: 1, subjectId: 1, chapterId: 1 }` (`status_subject_chapter`), `{ classId: 1, status: 1 }` (`class_status`). Deletion removes the MongoDB document and the storage object.
+
 ## Index management
 
-`api/src/config/indexes.ts` defines indexes for the collections above; `api/src/scripts/ensure-indexes.ts` (`npm run indexes` in `api/`) creates them with `createIndexes`. Because unique indexes (class/subject/chapter codes, question and notification `dedupeKey`) can fail on existing duplicate data, audit for duplicates before running against a populated database. Dashboard collections are not touched by the script and rely on `_id`.
+`api/src/config/indexes.ts` defines indexes for the collections above (including `notes`); `api/src/scripts/ensure-indexes.ts` (`npm run indexes` in `api/`) creates them with `createIndexes`. Because unique indexes (class/subject/chapter codes, question and notification `dedupeKey`) can fail on existing duplicate data, audit for duplicates before running against a populated database. Dashboard collections are not touched by the script and rely on `_id`.
 
 ## Pending
 
 - Seed/migration/versioning strategy for academic content and workspace snapshots.
 - TTL/cleanup strategy for `exam_sessions`.
-- Collections and indexes for production question versioning/review, study materials, admin-authored/scheduled exams, practice history/bookmarks, audit logs and account lifecycle.
-- Retention/deletion rules for user and learning data.
+- Collections and indexes for production question versioning/review, admin-authored/scheduled exams, practice history/bookmarks, audit logs and account lifecycle.
+- Retention/deletion rules for user, note and learning data.
 - Additional dashboard/exam access-pattern indexes if needed at scale.

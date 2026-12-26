@@ -1,6 +1,6 @@
 # SHUNNO — API Documentation
 
-**Status:** Implemented in `api/` (Express.js + TypeScript + MongoDB). The API provides public academic, question bank, practice, instant exam and AI endpoints; role-protected admin/student endpoints for dashboards, overview, questions, academics, profiles, notifications, search, student exams and statistics; and health endpoints. Request IDs, Zod validation and a consistent error envelope apply across the API.
+**Status:** Implemented in `api/` (Express.js + TypeScript + MongoDB). The API provides public academic, question bank, practice, instant exam and AI endpoints; internal-auth Notes & PDF endpoints; role-protected admin/student endpoints for dashboards, overview, questions, academics, profiles, notifications, search, student exams and statistics; and health endpoints. Request IDs, Zod validation and a consistent error envelope apply across the API.
 
 ## Base URL
 
@@ -56,15 +56,21 @@ Pagination defaults: `page=1`, `limit=20`; maximum `limit=100`.
 | 401 | `UNAUTHORIZED` | Missing/invalid internal bearer token or user context headers |
 | 403 | `FORBIDDEN` | Role mismatch on protected routes, or access to another owner's exam session |
 | 404 | `NOT_FOUND` | Unknown route or resource not found |
+| 404 | `FILE_NOT_FOUND` | Note PDF object missing from Supabase Storage |
 | 409 | `DUPLICATE_ACADEMIC_NODE` | Manual class/subject/chapter code already exists |
 | 410 | `EXAM_EXPIRED` | Instant exam submission after `expiresAt` plus 30-second grace |
 | 413 | `PAYLOAD_TOO_LARGE` | JSON body exceeds the route limit (100kb default, 512kb dashboard paths) |
+| 413 | `FILE_TOO_LARGE` | PDF note exceeds the 20 MB limit |
 | 429 | `RATE_LIMITED` | Too many SHUNNO AI requests (30/minute per IP) |
+| 400 | `INVALID_FILE` \| `INVALID_FILE_TYPE` | Missing/empty PDF body or missing `%PDF-` magic bytes |
+| 400 | `INVALID_CLASS` \| `INVALID_SUBJECT` \| `INVALID_CHAPTER` | Note references an academic node that does not exist |
 | 500 | `INTERNAL_SERVER_ERROR` | Unexpected server failure (no internal details exposed) |
 | 502 | `AI_UPSTREAM_ERROR` | Gemini primary and fallback both failed |
+| 502 | `STORAGE_UPLOAD_FAILED` \| `STORAGE_DOWNLOAD_FAILED` \| `STORAGE_DELETE_FAILED` | Supabase Storage operation failed |
 | 503 | `DATABASE_NOT_CONFIGURED` | `MONGODB_URI` not configured for a database-dependent route |
 | 503 | `AUTH_NOT_CONFIGURED` | `API_INTERNAL_TOKEN` not configured on the API |
 | 503 | `AI_NOT_CONFIGURED` | `GEMINI_API_KEY` not configured |
+| 503 | `STORAGE_NOT_CONFIGURED` | Supabase Storage env vars are not configured for note files |
 | 503 | `SERVICE_UNAVAILABLE` | Readiness ping failed/timed out |
 
 ### Transport/security behavior
@@ -381,10 +387,10 @@ DB-backed overview (redacted — no answers/explanations):
 
 ### Question CRUD
 
-- `GET /api/v1/admin/questions` — query (strict): `page`, `limit`, `classId`, `subjectId`, `chapterId`, `status` (`active` | `inactive` | `draft` | `review` | `published` | `archived`), `type`, `difficulty`, `q` (max 100; searches question/code/tags). Sorted by `updatedAt` desc. Returns paginated `AdminQuestion` including `correctIndexes`, `explanation`, `status`, `tags`, optional `code`/`createdBy`/`createdAt`/`updatedAt`.
+- `GET /api/v1/admin/questions` — query (strict): `page`, `limit`, `classId`, `subjectId`, `chapterId`, `status` (`active` | `inactive` | `draft` | `review` | `published` | `archived`), `type`, `difficulty`, `q` (max 100; searches question/code/tags). Sorted by `updatedAt` desc. Returns paginated `AdminQuestion` including `correctIndexes`, `explanation`, `status`, `tags`, `examSources`, optional `code`/`createdBy`/`createdAt`/`updatedAt`.
 - `POST /api/v1/admin/questions` — strict body:
   - `classId`, `subjectId` (required ObjectIds, must exist); `chapterId` optional ObjectId or `null`/empty (must belong to subject when provided; stored `null` when absent);
-  - `type` default `mcq`; `question` 5–3000 chars; `options` 2–6 strings (1–500 chars each); `correctIndexes` 1–6 integers 0–5 (deduplicated/sorted, validated against options and type — multiple-choice allows multiple, others require one); `explanation` 10–5000 chars; `difficulty` default `medium`; `marks` integer 1–100 default 1; `status` optional; `code` optional max 60; `tags` optional up to 20 strings (1–40 chars, default `[]`).
+  - `type` default `mcq`; `question` 5–3000 chars; `options` 2–6 strings (1–500 chars each); `correctIndexes` 1–6 integers 0–5 (deduplicated/sorted, validated against options and type — multiple-choice allows multiple, others require one); `explanation` 10–5000 chars; `difficulty` default `medium`; `marks` integer 1–100 default 1; `status` optional; `code` optional max 60; `tags` optional up to 20 strings (1–40 chars, default `[]`); `examSources` optional up to 50 strings (1–120 chars, default `[]`; omitted in MongoDB when empty and `$unset` on update when cleared).
   - Rejects duplicate question content (`dedupeKey`) and invalid answer shapes with `400 VALIDATION_ERROR`. Creates the question, returns `201 { data: AdminQuestion }`, and creates `question_created` notifications for all admins.
 - `GET /api/v1/admin/questions/:id` — single question or `404`; `400` malformed id.
 - `PUT`/`PATCH /api/v1/admin/questions/:id` — same strict input validation; updates class/subject/chapter denormalized names and timestamps; returns `200 { data: AdminQuestion }`.
@@ -506,6 +512,23 @@ Aggregates the signed-in student's submitted owned exam sessions:
 
 Subject/chapter `questionCount` reflects published question counts. Questions never expose answers/explanations. Exam and notification sections only include the signed-in student's own data.
 
+## Notes & PDF endpoints (`/api/v1/notes*`, internal auth required)
+
+All `/api/v1/notes*` routes require the internal bearer/user headers. Any authenticated role may browse published notes and fetch files; admin-only routes under `/api/v1/admin/notes*` require `admin`. Non-admins cannot see `draft` notes (a draft detail/file returns `404`). DTOs never expose `storagePath`.
+
+- `GET /api/v1/notes` — strict query `q` (max 100; searches title/description/tags/filename), `classId`, `subjectId`, `chapterId`, `status` (`all` | `published` | `draft`; defaults to published for non-admins), `page` (default 1), `limit` (1–50, default 12). Returns `{ data: NoteDto[], meta: { pagination, summary: { total, published, drafts, downloads, totalSizeBytes } } }`.
+- `GET /api/v1/notes/options` — `{ data: { classes, subjects, chapters } }` filter options with published note counts.
+- `GET /api/v1/notes/:id` — `{ data: NoteDto }` or `404`.
+- `GET /api/v1/notes/:id/file` — streams `application/pdf` inline (`Content-Disposition: inline`) or as an attachment when `?download=1` (increments `downloads`); `Cache-Control: private, no-store`; `404 FILE_NOT_FOUND` when the object is missing from storage.
+- `GET /api/v1/admin/notes` — admin list with all statuses and full summary.
+- `POST /api/v1/admin/notes` — binary PDF body (`Content-Type: application/pdf` or `application/octet-stream`, max 20 MB) plus a base64url JSON `X-Note-Meta` header: `titleEn` (2–160 required), optional `titleBn`, `description` (max 1000), optional `classId`/`subjectId`/`chapterId` (verified), `status` (`published` default | `draft`), `tags` (up to 10), optional `fileName`. Validates `%PDF-` magic bytes and stores the PDF in Supabase Storage plus metadata in MongoDB `notes`; returns `201 { data: NoteDto }`.
+- `GET /api/v1/admin/notes/:id` — admin detail (including drafts).
+- `PATCH`/`PUT /api/v1/admin/notes/:id` — update metadata (`titleEn`, `titleBn`, `description`, `classId`, `subjectId`, `chapterId`, `status`, `tags`; at least one field; strict). Returns `{ data: NoteDto }`.
+- `PUT /api/v1/admin/notes/:id/file` — replace the PDF (binary body, optional base64url `X-Note-Filename`); returns `{ data: NoteDto }`.
+- `DELETE /api/v1/admin/notes/:id` — deletes the document and storage object; returns `{ data: { id, deleted: true } }`.
+
+`NoteDto`: `{ id, title: { en, bn }, description, classId, className, subjectId, subjectName, chapterId, chapterName, status, tags, fileName, mimeType: "application/pdf", fileSizeBytes, downloads, uploadedByName, createdAt, updatedAt }`.
+
 ## Web same-origin proxy endpoints (`web/`)
 
 - `/api/backend/[...path]` — protected BFF; requires Better Auth session + role; allowlists `(admin|student)/<segment>(/<24-hex-id>)?`; forwards internal auth; 600,000-byte body cap; `401`/`403`/`404`/`413`/`500 AUTH_UNAVAILABLE`/`500 AUTH_NOT_CONFIGURED`/`502 UPSTREAM_UNAVAILABLE`.
@@ -513,6 +536,8 @@ Subject/chapter `questionCount` reflects published question counts. Questions ne
 - `/api/profile/image` — authenticated multipart upload (`file`); JPEG/PNG/WebP/GIF/AVIF up to 5 MB; returns `{ data: { url } }`; errors: `401 UNAUTHORIZED`, `400 VALIDATION_ERROR`, `413 PAYLOAD_TOO_LARGE`, `503 IMAGE_UPLOAD_NOT_CONFIGURED`, `502 IMAGE_UPLOAD_FAILED`. Uses server-only `IMGBB_API_KEY`.
 - `/api/exams/[...path]` — allowlisted proxy for `instant`, `instant/options`, `instant/suggestions`, `instant/:id`, `instant/:id/submit`; GET/POST only (`405 METHOD_NOT_ALLOWED`); 100,000-byte body cap; attaches internal auth headers when a session exists; `502 UPSTREAM_UNAVAILABLE`.
 - `/api/ai/chat` — POST proxy to `/api/v1/ai/chat`; 120,000-byte body cap; forwards client IP and request id; `502 UPSTREAM_UNAVAILABLE`.
+- `/api/notes`, `/api/notes/options`, `/api/notes/[id]`, `/api/notes/[id]/file` — authenticated notes proxies (session required; forwards the user's role to the Notes API).
+- `/api/admin/notes`, `/api/admin/notes/[id]`, `/api/admin/notes/[id]/file` — admin-only notes management proxies (role check before forwarding binary PDF/meta requests).
 
 ## Environment (`api/`)
 
@@ -530,18 +555,22 @@ Subject/chapter `questionCount` reflects published question counts. Questions ne
 | `GEMINI_API_KEY` | For AI | — | Minimum 10 chars; empty treated as unset |
 | `GEMINI_AI_MODEL` | No | `gemini-3.5-flash-lite` | Primary Gemini model |
 | `GEMINI_AI_FALLBACK_MODEL` | No | `gemini-3.6-flash` | Fallback Gemini model |
+| `SUPABASE_URL` | For Notes storage | — | Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | No | — | Optional publishable key (validated if set) |
+| `SUPABASE_SECRET_KEY` | For Notes storage | — | Server-only secret key; never expose |
+| `SUPABASE_BUCKET_NAME` | For Notes storage | — | Storage bucket for PDF notes |
 
 `web/.env.example` additionally documents `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_URL`, `API_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MONGODB_URI`, `DB_NAME`, `API_INTERNAL_TOKEN`, `IMGBB_API_KEY`.
 
 ## Index creation
 
-Run `npm run indexes` in `api/` with `MONGODB_URI`/`DB_NAME` configured. `api/src/config/indexes.ts` creates indexes for `classes`, `subjects`, `chapters`, `questions` (including sparse unique `dedupeKey`), `profiles`, `exam_sessions` and `notifications` (see `docs/database-design.md`). Audit duplicate codes/keys before running unique indexes on populated data.
+Run `npm run indexes` in `api/` with `MONGODB_URI`/`DB_NAME` configured. `api/src/config/indexes.ts` creates indexes for `classes`, `subjects`, `chapters`, `questions` (including sparse unique `dedupeKey`), `profiles`, `exam_sessions`, `notifications` and `notes` (see `docs/database-design.md`). Audit duplicate codes/keys before running unique indexes on populated data.
 
 ## Known limitations and pending work
 
 - Public academic, practice, public instant-exam and AI endpoints are intentionally unauthenticated. Protected admin/student APIs require the internal BFF boundary; there is no separate end-user API token.
 - Only SHUNNO AI has an in-memory per-IP rate limit; anonymous exam creation/submission and BFF endpoints have no additional rate limiting yet.
 - Instant `exam_sessions` have no TTL/cleanup job yet.
-- Admin-authored/scheduled exams, Study Materials, question versioning/review workflows, audit logs and account lifecycle endpoints are not implemented.
+- Admin-authored/scheduled exams, question versioning/review workflows, audit logs and account lifecycle endpoints are not implemented. Notes/PDF endpoints are implemented; only the auxiliary workspace pages that still render seeded snapshots remain pending.
 - Unit tests use fake collections; runtime smoke coverage was run against local MongoDB/MongoDB-backed dev servers on 2026-12-25. CI/staging verification is pending.
 - Live ImgBB upload success could not be verified in the current environment (provider returned HTTP 400 code 103 forbidden); validation/auth/error handling were verified.

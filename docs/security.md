@@ -1,6 +1,6 @@
 # SHUNNO — Security
 
-**Status:** Baseline controls are implemented in `web/` (Better Auth, server route guards, same-origin BFF with session/role checks, dedicated profile/exam/AI proxies, server-only secrets, noindex on private routes) and `api/` (Helmet, restricted CORS, request IDs, strict Zod validation, conditional body limits, structured logs, internal token + role RBAC for admin/student APIs, optional auth on public exam routes, answer-key redaction, AI rate limiting). Remaining production hardening, account lifecycle features, broader rate limiting, audit logging and live ImgBB verification are pending.
+**Status:** Baseline controls are implemented in `web/` (Better Auth incl. Expo plugin for native origins, server route guards, same-origin BFF with session/role checks, dedicated profile/exam/AI/notes proxies, server-only secrets, noindex on private routes, conservative PWA service worker), `api/` (Helmet, restricted CORS, request IDs, strict Zod validation, conditional body limits, structured logs, internal token + role RBAC for admin/student APIs, optional auth on public exam routes, answer-key redaction, AI rate limiting, PDF validation), and `mobile-app/` (SecureStore session cookie, no server secrets in the bundle, same BFF/API RBAC boundary). Remaining production hardening, account lifecycle features, broader rate limiting, audit logging and live ImgBB verification are pending.
 
 ## Secret exposure remediation
 
@@ -27,6 +27,12 @@
 - `API_INTERNAL_TOKEN` — shared secret for protected APIs (min 32 chars; empty treated as unset). Unset → `503 AUTH_NOT_CONFIGURED`; wrong → `401`.
 - `GEMINI_API_KEY` — server-only Gemini key (min 10 chars; empty treated as unset). Unset → `503 AI_NOT_CONFIGURED`.
 - `GEMINI_AI_MODEL` (default `gemini-3.5-flash-lite`), `GEMINI_AI_FALLBACK_MODEL` (default `gemini-3.6-flash`).
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_BUCKET_NAME` — server-only PDF storage configuration for the Notes module; never expose the secret key to browsers or `NEXT_PUBLIC_*`.
+
+`mobile-app/`:
+
+- `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_WEB_URL`, `EXPO_PUBLIC_GOOGLE_AUTH_ENABLED` — public origins/feature flag only; these values are embedded in the JS bundle.
+- Never place `API_INTERNAL_TOKEN`, `BETTER_AUTH_SECRET`, Gemini/ImgBB/Supabase keys, OAuth secrets or service credentials in `mobile-app/` or any `EXPO_PUBLIC_*` variable. The app holds only the user's Better Auth session cookie in `expo-secure-store`.
 - Configuration is validated at startup by Zod (`api/src/config/env.ts`); invalid configuration fails fast with field names only, not values. `MONGODB_URI` is optional at boot so liveness works without a database; DB routes return `503 DATABASE_NOT_CONFIGURED` when absent.
 
 ## Authentication and sessions (web)
@@ -36,7 +42,9 @@
 - Sessions live in MongoDB with 7-day expiration; handler at `/api/auth/[...all]`.
 - Better Auth stores a server-controlled `role` (`student` default; `admin` allowed) with `input: false`, so clients cannot set it during registration.
 - Google callback path is `/api/auth/callback/google`; register matching local/production URLs in Google Cloud.
+- Native app auth: `web/src/lib/auth.ts` enables `@better-auth/expo` and trusts `shunno://`, `shunno://*`, `exp://`, `exp://*` in addition to the site origin. The mobile client uses `expoClient` with `expo-secure-store`; sessions remain server-side Better Auth sessions, and protected calls rely on the same web BFF/proxy role checks. Restrict trusted origins if the app scheme/package changes.
 - `robots.ts` disallows `/admin`, `/dashboard`, `/api/`, `/login`, `/register`; private/auth routes set noindex metadata. This is discoverability hygiene, not access control.
+- **PWA service worker:** `web/public/sw.js` handles only same-origin GET requests; it never caches `/admin`, `/dashboard`, `/login`, `/register` or `/api` and never intercepts cross-origin traffic. Public navigation responses are cached in a bounded cache (24 entries) with network-first behavior and offline fallback; hashed static assets/icons are cache-first. Registration happens only in production builds and update prompts skip waiting only on user action.
 - Workspace snapshots and requirement-specific dashboard data are scoped to the authenticated user id forwarded by the BFF; profile, notifications, owned exams and stats never accept a client-supplied owner id.
 
 ## Authorization boundary (web BFF/proxies + API)
@@ -52,6 +60,11 @@ Browser → /api/profile (session-verified) → role-specific profile API; syncs
 Browser → /api/profile/image (session-verified) → ImgBB with server-only IMGBB_API_KEY
 Browser → /api/exams/* (optional session) → public instant-exam API; internal auth attached when signed in
 Browser → /api/ai/chat → public AI API with body cap
+Browser → /api/notes*, /api/admin/notes* (session-verified) → Express Notes API (admin role for admin routes)
+
+Native app → authClient (expoClient + SecureStore) → web Better Auth /api/auth/*
+Native app → public Express /api/v1/* directly
+Native app → web BFF/proxies with cookie from authClient.getCookie() → same role checks → Express RBAC
 ```
 
 - **UI guards:** `web/src/app/admin/layout.tsx` and `web/src/app/dashboard/layout.tsx` check the server session and role, redirecting unauthenticated users to `/login` and wrong-role users to the counterpart dashboard. Under `cacheComponents` these redirects stream as `NEXT_REDIRECT`; they are UX only, not the security boundary.
@@ -77,11 +90,13 @@ Browser → /api/ai/chat → public AI API with body cap
 - **Notifications:** reads/updates/deletes always filter by `userId` + `role` from internal auth; hrefs must be relative in-app paths; duplicate event notifications are prevented by user-scoped sparse unique `dedupeKey`. Dispatch failures are logged without failing the primary action.
 - **SHUNNO AI:** public endpoint validates message count/length and last-message role, keeps the Gemini key server-side, and applies an in-memory 30 requests/minute per-IP limit (`429 RATE_LIMITED`).
 - **Rate limiting caveat:** the AI limiter is in-memory (per process, resets on restart) and trusts `request.ip`; only anonymous exam/BFF rate limiting is not yet covered beyond Better Auth's auth-route rate limits.
+- **Notes PDFs:** authenticated users can list/detail/download notes; admin-only creation/update/delete validates PDF MIME, `%PDF-` magic bytes, filename sanitization and the 20 MB limit. Storage paths are never exposed in DTOs and the Supabase secret key stays server-side.
 
 ## Dashboard content boundary
 
 - `/admin` and `/dashboard/student` are role-protected and persist workspace snapshots per user in `admin_dashboards` / `student_dashboards`.
-- Requirement-specific surfaces use real MongoDB-backed APIs (admin overview/questions/academics, student stats/owned exams, profiles, notifications, search). Auxiliary workspace pages remain seeded/sample content and must not be described as production-managed workflows.
+- **Requirement-specific surfaces:** admin overview/questions/academics/materials, student stats/owned exams, profiles, notifications, search and Notes & PDF library use real MongoDB-backed APIs. Auxiliary workspace pages remain seeded/sample content and must not be described as production-managed workflows.
+- **Mobile/PWA boundary:** the native app and PWA use the same protected endpoints and role checks; neither bypasses the BFF/API RBAC. Mobile admin screens cover the DB-backed overview/recent submissions only.
 - `/question-bank`, `/practice` and public `/examinations` call the public API and never fetch answer keys/explanations before review.
 
 ## Known limitations
@@ -89,4 +104,4 @@ Browser → /api/ai/chat → public AI API with body cap
 - **ImgBB live upload:** application-side validation, auth and error handling are implemented and verified, but a successful live upload could not be verified here because ImgBB returned HTTP 400 code 103 ("You have been forbidden to use this website."). URL-based image entry works as an alternative.
 - **Account lifecycle:** no password reset, email verification policy, suspension/deletion or admin provisioning workflow yet.
 - **Rate limiting / audit:** no rate limiting on anonymous instant exams, profile/image upload, or BFF/dashboard endpoints beyond Better Auth auth-route limits; sensitive admin actions are not audit-logged (workspace audit logs are sample data).
-- **Ops:** expired exam-session cleanup/retention, HTTPS/HSTS and secure cookie review for production, dependency/security scanning, CI security checks and backup/restore verification remain pending.
+- **Ops:** expired exam-session cleanup/retention, HTTPS/HSTS and secure cookie review for production, dependency/security scanning, CI security checks and backup/restore verification remain pending. Native release signing/Play Store Data Safety & Closed Testing are documented in `docs/mobile-app.md` but not executed yet.
