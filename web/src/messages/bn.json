@@ -801,5 +801,18 @@
       "about": "SHUNNO সম্পর্কে আরও জানুন",
       "home": "হোমে ফিরে যান"
     }
+  },
+  "Pwa": {
+    "updateTitle": "SHUNNO-এর নতুন সংস্করণ প্রস্তুত",
+    "updateDescription": "সর্বশেষ উন্নতিগুলো পেতে রিলোড করুন।",
+    "reload": "রিলোড",
+    "installLabel": "SHUNNO অ্যাপ ইনস্টল করুন",
+    "installTitle": "SHUNNO ইনস্টল করুন",
+    "installDescription": "দ্রুত ব্যবহারের জন্য অ্যাপটি আপনার ডিভাইসে যোগ করুন।",
+    "installAction": "ইনস্টল",
+    "dismiss": "ইনস্টল প্রম্পট বন্ধ করুন",
+    "offline": "আপনি অফলাইনে আছেন। কিছু ফিচারের জন্য সংযোগ প্রয়োজন।",
+    "installedTitle": "SHUNNO ইনস্টল হয়েছে",
+    "installedDescription": "হোম স্ক্রিন থেকে SHUNNO খুলতে পারবেন।"
   }
 }

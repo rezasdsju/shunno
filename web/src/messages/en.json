@@ -801,5 +801,18 @@
       "about": "Learn more about SHUNNO",
       "home": "Back to Home"
     }
+  },
+  "Pwa": {
+    "updateTitle": "A new version of SHUNNO is ready",
+    "updateDescription": "Reload to use the latest improvements.",
+    "reload": "Reload",
+    "installLabel": "Install SHUNNO app",
+    "installTitle": "Install SHUNNO",
+    "installDescription": "Add the app to your device for faster access.",
+    "installAction": "Install",
+    "dismiss": "Dismiss install prompt",
+    "offline": "You are offline. Some features need a connection.",
+    "installedTitle": "SHUNNO installed",
+    "installedDescription": "You can open SHUNNO from your home screen."
   }
 }

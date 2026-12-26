@@ -4,6 +4,7 @@ import { IntlProvider } from "@/components/providers/intl-provider";
 import { BengaliFont } from "@/components/providers/bengali-font";
 import { ShunnoAiProvider } from "@/components/ai/shunno-ai-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { PwaManager } from "@/components/pwa/pwa-manager";
 import { SkipLink } from "@/components/shared/skip-link";
 import { Toaster } from "@/components/providers/toaster";
 import { getSiteUrl } from "@/lib/site";
@@ -72,11 +73,26 @@ export const metadata: Metadata = {
   formatDetection: {
     telephone: false,
   },
+  appleWebApp: {
+    capable: true,
+    title: "SHUNNO",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   colorScheme: "light dark",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
@@ -98,6 +114,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <BengaliFont />
           <SkipLink />
             <ShunnoAiProvider>{children}</ShunnoAiProvider>
+            <PwaManager />
           </IntlProvider>
           <Toaster />
         </ThemeProvider>

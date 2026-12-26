@@ -11,6 +11,20 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: false,
   },
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     root: path.resolve(__dirname),
     rules: {

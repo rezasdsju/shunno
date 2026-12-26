@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#4338ca" />
+    <title>Offline · SHUNNO</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0a0a0b;
+        --card: rgba(255, 255, 255, 0.05);
+        --border: rgba(255, 255, 255, 0.12);
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --primary: #818cf8;
+        --primary-strong: #4f46e5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        font-family:
+          ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background:
+          radial-gradient(60rem 32rem at 12% -10%, rgba(79, 70, 229, 0.32), transparent 60%),
+          radial-gradient(48rem 28rem at 100% 110%, rgba(14, 165, 233, 0.16), transparent 60%),
+          var(--bg);
+        color: var(--text);
+      }
+      main {
+        width: min(100%, 30rem);
+        padding: 36px 28px;
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        backdrop-filter: blur(18px);
+        box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+        text-align: center;
+      }
+      .mark {
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 20px;
+        border-radius: 20px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, #4338ca, #7c3aed);
+        box-shadow: 0 18px 40px -18px rgba(99, 102, 241, 0.9);
+      }
+      .mark svg {
+        width: 40px;
+        height: 40px;
+      }
+      .eyebrow {
+        margin: 0 0 8px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--primary);
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 1.6rem;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0 auto 22px;
+        max-width: 24rem;
+        font-size: 0.92rem;
+        line-height: 1.65;
+        color: var(--muted);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 20px;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition:
+          transform 150ms ease,
+          background-color 150ms ease;
+      }
+      a:active {
+        transform: scale(0.97);
+      }
+      .primary {
+        background: var(--primary-strong);
+        color: #fff;
+      }
+      .primary:hover {
+        background: #6366f1;
+      }
+      .secondary {
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .secondary:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .bn {
+        margin-top: 18px;
+        font-size: 0.82rem;
+        line-height: 1.7;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          color-scheme: light;
+          --bg: #f8fafc;
+          --card: rgba(255, 255, 255, 0.86);
+          --border: rgba(15, 23, 42, 0.1);
+          --text: #0f172a;
+          --muted: #64748b;
+        }
+        main {
+          box-shadow: 0 24px 60px -32px rgba(15, 23, 42, 0.35);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none">
+          <path d="M12 21l20 5v24l-20-5V21z" fill="#fff" />
+          <path d="M52 21L32 26v24l20-5V21z" fill="#e2e8f0" />
+          <path d="M32 10l3.4 6.2L42 17l-5 4.3 1.4 7.7L32 25.4 25.6 29 27 21.3 22 17l6.6-.8L32 10z" fill="#c7d2fe" />
+        </svg>
+      </div>
+      <p class="eyebrow">SHUNNO</p>
+      <h1>You&rsquo;re offline</h1>
+      <p>
+        Check your internet connection and try again. Pages you opened earlier may still be
+        available, while live questions, exams and notes need a connection.
+      </p>
+      <div class="actions">
+        <a class="primary" href="/">Try again</a>
+        <a class="secondary" href="/question-bank">Question Bank</a>
+      </div>
+      <p class="bn">
+        ইন্টারনেট সংযোগ নেই। সংযোগ ফিরে এলে আবার চেষ্টা করুন।
+      </p>
+    </main>
+  </body>
+</html>
