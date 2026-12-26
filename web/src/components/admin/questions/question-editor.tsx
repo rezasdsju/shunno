@@ -22,6 +22,7 @@ import { PageHeader } from "@/components/admin/ui/page-header";
 import { Panel } from "@/components/admin/ui/panel";
 import { EmptyState, PageSkeleton } from "@/components/admin/ui/states";
 import { StatusBadge } from "@/components/admin/ui/status-badge";
+import { QuestionMetaBadges } from "@/components/shared/question-meta-badges";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -105,6 +106,7 @@ type FormErrors = {
   marks?: string;
   code?: string;
   tags?: string;
+  examSources?: string;
   taxonomy?: string;
   form?: string;
 };
@@ -348,6 +350,9 @@ function QuestionEditorForm({
     String(existing?.marks ?? 1),
   );
   const [tags, setTags] = useState<string[]>(existing?.tags ?? []);
+  const [examSources, setExamSources] = useState<string[]>(
+    existing?.examSources ?? [],
+  );
   const [classId, setClassId] = useState(existing?.classId ?? "");
   const [subjectId, setSubjectId] = useState(existing?.subjectId ?? "");
   const [chapterId, setChapterId] = useState(existing?.chapterId ?? "");
@@ -388,6 +393,7 @@ function QuestionEditorForm({
     setDifficulty(existing?.difficulty ?? "medium");
     setMarksInput(String(existing?.marks ?? 1));
     setTags(existing?.tags ?? []);
+    setExamSources(existing?.examSources ?? []);
     setClassId(existing?.classId ?? "");
     setSubjectId(existing?.subjectId ?? "");
     setChapterId(existing?.chapterId ?? "");
@@ -578,11 +584,18 @@ function QuestionEditorForm({
     ],
   );
   const completedChecks = checklist.filter((item) => item.done).length;
+  const examSourcesReady =
+    examSources.length <= 50 &&
+    examSources.every((source) => {
+      const trimmed = source.trim();
+      return trimmed.length >= 1 && trimmed.length <= 120;
+    });
   const readyToPublish =
     completedChecks === checklist.length &&
     marksReady &&
     code.trim().length <= 60 &&
-    tags.length <= 20;
+    tags.length <= 20 &&
+    examSourcesReady;
 
   const validateForSubmit = (): AdminQuestionInput | null => {
     const nextErrors: FormErrors = {};
@@ -641,6 +654,16 @@ function QuestionEditorForm({
       nextErrors.tags = t("validationTags");
     }
 
+    const normalizedExamSources = examSources.map((source) => source.trim());
+    if (
+      examSources.length > 50 ||
+      normalizedExamSources.some(
+        (source) => source.length === 0 || source.length > 120,
+      )
+    ) {
+      nextErrors.examSources = t("validationExamSources");
+    }
+
     if (!classId) {
       nextErrors.taxonomy = t("validationClass");
     } else if (!subjectId) {
@@ -665,6 +688,7 @@ function QuestionEditorForm({
       marks: parsedMarks,
       ...(codeValue ? { code: codeValue } : {}),
       tags,
+      examSources: normalizedExamSources,
     };
   };
 
@@ -717,6 +741,8 @@ function QuestionEditorForm({
           else if (path === "marks") fieldErrors.marks = detail.message;
           else if (path === "code") fieldErrors.code = detail.message;
           else if (path === "tags") fieldErrors.tags = detail.message;
+          else if (path === "examSources")
+            fieldErrors.examSources = detail.message;
           else if (
             path === "classId" ||
             path === "subjectId" ||
@@ -1439,6 +1465,32 @@ function QuestionEditorForm({
                   addLabel={t("tagsLabel")}
                 />
               </Field>
+              <Field
+                label={t("examSourcesLabel")}
+                hint={t("examSourcesHint")}
+                error={errors.examSources}
+              >
+                <TagInput
+                  value={examSources}
+                  onChange={(nextSources) => {
+                    const normalized = nextSources
+                      .map((source) => source.trim().slice(0, 120))
+                      .filter(Boolean)
+                      .filter(
+                        (source, index, list) =>
+                          list.findIndex(
+                            (item) =>
+                              item.toLowerCase() === source.toLowerCase(),
+                          ) === index,
+                      )
+                      .slice(0, 50);
+                    setExamSources(normalized);
+                    clearError("examSources");
+                  }}
+                  placeholder={t("examSourcesPlaceholder")}
+                  addLabel={t("examSourcesLabel")}
+                />
+              </Field>
             </div>
           </Panel>
 
@@ -1540,12 +1592,17 @@ function QuestionEditorForm({
             <DialogDescription>{t("previewDesc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
+            <QuestionMetaBadges
+              subjectName={selectedSubjectName}
+              chapterName={selectedChapterName}
+              examSources={examSources}
+              marksLabel={`${marksInput || "0"} ${tCommon("marks")}`}
+            />
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
                 {tEnums(`questionType.${type}`)}
               </span>
               <span className="text-[11px] text-muted-foreground">
-                {marksInput || "0"} {tCommon("marks").toLowerCase()} ·{" "}
                 {tEnums(`difficulty.${difficulty}`)}
               </span>
             </div>
@@ -1601,14 +1658,6 @@ function QuestionEditorForm({
             </div>
             <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
               <span>{selectedClassName}</span>
-              <span>·</span>
-              <span>{selectedSubjectName}</span>
-              {selectedChapterName ? (
-                <>
-                  <span>·</span>
-                  <span>{selectedChapterName}</span>
-                </>
-              ) : null}
               {tags.length > 0 ? (
                 <>
                   <span>·</span>
