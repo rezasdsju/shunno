@@ -470,6 +470,24 @@ Implement optional Voice-to-Text functionality in all text input fields of the A
 ১৭. Project-এর `AGENTS.md`, `README.md`, `blueprint.md` এবং অন্যান্য relevant documentation ভালোভাবে অনুসরণ করো; `blueprint.md` অবশ্যই read-only থাকবে, কখনো modify করবে না। Mobile App, PWA এবং Backend-এর architecture ও development progress অনুযায়ী documentation নিয়মিত update করো।
 
 
+
+
+## 26. Personalized Exam Recommendation
+
+1. ইউজার Profile থেকে যে Class সেট করবে, Home Page-এ সেই Class-এর উপযোগী Exam Suggestion আগের মতোই দেখাতে হবে।
+
+2. ইউজার যখন কোনো Exam Page থেকে নির্দিষ্ট Subject, Chapter বা Topic অনুযায়ী Exam দেবে, তখন তার Exam Activity ও পছন্দের বিষয়গুলো Track করে Home Page-এ সেই অনুযায়ী Relevant Exam Suggestion দেখাতে হবে।
+
+3. Recommendation System-এ Profile-based এবং Activity-based Suggestions আলাদাভাবে অথবা Combined ভাবে দেখানোর ব্যবস্থা রাখতে হবে। যেমন:
+   - **Recommended for Your Class**
+   - **Based on Your Practice History**
+   - **Recommended for You**
+
+4. ইউজারের Exam History ও Practice Activity অনুযায়ী Recommendation নিয়মিত Update হবে।
+
+5. সম্পূর্ণ Recommendation System বিদ্যমান Backend, Database এবং API-এর মাধ্যমে Implement করতে হবে। কোনো Static বা Mock Data ব্যবহার করা যাবে না। প্রয়োজন অনুযায়ী বিদ্যমান Architecture অনুসরণ করে Backend, Database ও API Update বা Extend করতে হবে।
+
+
 ----------------------------------------------------------------
 
 উপরে উল্লেখিত SHUNNO Project-এর সব Requirements পর্যালোচনা করে প্রতিটি Requirement কতটুকু সম্পন্ন হয়েছে, তা Percentage (%) সহ একটি Table-এ দেখাও।
