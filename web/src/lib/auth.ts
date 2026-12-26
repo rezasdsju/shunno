@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { expo } from "@better-auth/expo";
 import { getDb } from "@/lib/mongo";
 import { getSiteUrl } from "@/lib/site";
 
@@ -57,7 +58,17 @@ async function createAuth() {
     rateLimit: {
       storage: "database",
     },
-    trustedOrigins: [getSiteUrl()],
+    // Native Expo app auth uses the same Better Auth server and session cookie
+    // store. The Expo plugin only handles native origin/callback behavior; the
+    // BFF and Express RBAC remain the authorization boundary.
+    plugins: [expo()],
+    trustedOrigins: [
+      getSiteUrl(),
+      "shunno://",
+      "shunno://*",
+      "exp://",
+      "exp://*",
+    ],
   });
 }
 
