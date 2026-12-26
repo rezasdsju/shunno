@@ -433,6 +433,42 @@ project এর প্রতিটি button/Click places এর ক্ষেত�
 Implement optional Voice-to-Text functionality in all text input fields of the Admin Question Creation Form, including Question, all four Options (A, B, C, D), and Explanation. Use the browser's native Web Speech API (SpeechRecognition) with TypeScript and React Hooks. Support Bangla (bn-BD) and English (en-US), with a language switch option. Each field must have its own Microphone button so Admins can independently dictate content into any field. Preserve existing text when adding recognized speech, allow manual editing at any time, and provide Start/Stop controls with proper microphone permission and browser compatibility handling. Keep manual typing fully functional and make Voice Input optional. Do not use next-intl or external Speech-to-Text APIs for this feature.
 
 
+## 25. SHUNNO — Mobile App Development Guidelines
+
+১. SHUNNO project-এ `mobile-app/` নামে একটি সম্পূর্ণ Mobile App তৈরি করো; project structure হবে `api/` (Backend), `web/` (Web Frontend) এবং `mobile-app/` (Mobile App)।
+
+২. Mobile App development শুরু করার আগে সম্পূর্ণ `web/` folder ভালোভাবে analyze করো এবং existing UI, features, design system, API integration, authentication ও business logic সম্পর্কে পরিষ্কার ধারণা নাও।
+
+৩. `web/` এবং `api/`-তে যেসব features ইতিমধ্যে implemented আছে, সেগুলোর সঙ্গে সামঞ্জস্য রেখে Mobile App develop করো; অপ্রয়োজনীয়ভাবে কোনো existing functionality পরিবর্তন করবে না।
+
+৪. Backend ও Web Frontend development চলাকালীন নতুন কোনো feature বা functionality যুক্ত হলে নিজে থেকেই তা identify করে Mobile App-এও প্রয়োজন অনুযায়ী implement করবে।
+
+৫. Mobile App-এর জন্য modern tools, technologies, clean architecture, reusable components এবং maintainable coding practices, best and modern approach of mobile app development অনুসরণ করো।
+
+৬. App-এর UI হবে modern, premium-looking, user-friendly এবং সব ধরনের mobile screen size-এর জন্য fully responsive; Android ও iOS compatibility নিশ্চিত করো।
+
+৭. প্রয়োজন অনুযায়ী smooth animations, dynamic animations, interactive 3D effects এবং visually impressive 3D animations implement করো, তবে অপ্রয়োজনীয় animation দিয়ে App ভারী করবে না।
+
+৮. App-এর loading speed, rendering performance, memory usage, network requests এবং overall user experience সর্বোচ্চ গুরুত্ব দিয়ে optimize করো।
+
+৯. Existing Backend API, authentication, database structure, localization (Bangla/English), Light/Dark Theme এবং user roles-এর সঙ্গে consistent integration নিশ্চিত করো। Default Theme is dark.
+
+১০. প্রতিটি implementation-এর পর relevant documentation update করো, testing ও error handling নিশ্চিত করো এবং `web/` ও `api/`-এর সঙ্গে Mobile App-এর functionality ও behavior যতটা সম্ভব synchronized রাখো।
+
+১১. `mobile-app/` তৈরির জন্য React Native + Expo + TypeScript ব্যবহার করো এবং Android ও iOS উভয়ের জন্য Native Mobile App development নিশ্চিত করো।
+
+১২. `web/`-এ Next.js-এর মাধ্যমে PWA (Progressive Web App) support যুক্ত করো, যাতে ব্যবহারকারীরা Browser থেকে SHUNNO install করে App-এর মতো ব্যবহার করতে পারে; PWA এবং Native Mobile App যেন আলাদা implementation হয়।
+
+১৩. Mobile App ও PWA একই Backend API ব্যবহার করবে; authentication, user session, API integration এবং data synchronization নিরাপদ ও consistent রাখতে হবে।
+
+১৪. Android-এর জন্য APK ও production-ready Android App Bundle (AAB) build করার ব্যবস্থা রাখো এবং Google Play Store publishing-এর জন্য app signing, package name, app icon, splash screen ও release configuration প্রস্তুত করো।
+
+১৫. Google Play Store-এর latest publishing policies, target SDK, privacy requirements, Data Safety, permissions এবং Closed Testing requirements অনুসরণ করো; পাশাপাশি GitHub Releases বা Website-এর মাধ্যমে APK distribution-এর সুবিধা রাখো।
+
+১৬. `api/` ও `web/`-তে নতুন feature যুক্ত হলে Mobile App এবং PWA-তে তার প্রয়োজনীয় implementation স্বয়ংক্রিয়ভাবে সমন্বয় করো; তবে কোনো পরিবর্তন না বুঝে বা পরীক্ষা না করে existing working functionality পরিবর্তন করবে না।
+
+১৭. Project-এর `AGENTS.md`, `README.md`, `blueprint.md` এবং অন্যান্য relevant documentation ভালোভাবে অনুসরণ করো; `blueprint.md` অবশ্যই read-only থাকবে, কখনো modify করবে না। Mobile App, PWA এবং Backend-এর architecture ও development progress অনুযায়ী documentation নিয়মিত update করো।
+
 
 ----------------------------------------------------------------
 
