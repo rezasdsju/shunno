@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { DownloadIcon, WifiOffIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { isLocalHostname } from "@/lib/site";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -55,17 +56,51 @@ export function PwaManager() {
     if (!("serviceWorker" in navigator)) {
       return;
     }
-    if (process.env.NODE_ENV !== "production") {
+
+    const runningLocally = isLocalHostname(window.location.hostname);
+
+    // Never register a service worker on localhost (even during local `next start`),
+    // so an installed PWA is never bound to a local dev server that can be stopped.
+    if (process.env.NODE_ENV !== "production" || runningLocally) {
+      if (runningLocally) {
+        void navigator.serviceWorker
+          .getRegistrations()
+          .then((registrations) =>
+            Promise.all(
+              registrations.map((registration) => registration.unregister()),
+            ),
+          )
+          .catch(() => undefined);
+        if ("caches" in window) {
+          void window.caches
+            .keys()
+            .then((keys) =>
+              Promise.all(
+                keys
+                  .filter((key) => key.startsWith("shunno-"))
+                  .map((key) => window.caches.delete(key)),
+              ),
+            )
+            .catch(() => undefined);
+        }
+      }
       return;
     }
 
     let cancelled = false;
+    let activeRegistration: ServiceWorkerRegistration | undefined;
     const hadController = Boolean(navigator.serviceWorker.controller);
 
     const handleControllerChange = () => {
       // Only reload when an existing worker is replaced, not on first install.
       if (hadController) {
         window.location.reload();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && activeRegistration) {
+        void activeRegistration.update().catch(() => undefined);
       }
     };
 
@@ -84,13 +119,16 @@ export function PwaManager() {
       "controllerchange",
       handleControllerChange,
     );
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     void navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
       .then((registration) => {
         if (cancelled) {
           return;
         }
+        activeRegistration = registration;
+        void registration.update().catch(() => undefined);
         if (registration.waiting) {
           promptUpdate(registration.waiting);
         }
@@ -119,10 +157,15 @@ export function PwaManager() {
         "controllerchange",
         handleControllerChange,
       );
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [t]);
 
   useEffect(() => {
+    if (isLocalHostname(window.location.hostname)) {
+      return;
+    }
+
     const handleBeforeInstall = (event: Event) => {
       event.preventDefault();
       setInstallEvent(event as InstallPromptEvent);

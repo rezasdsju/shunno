@@ -5,7 +5,7 @@
  * - public navigations are network-first with an offline fallback page;
  * - hashed Next.js assets and icons are cache-first.
  */
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const STATIC_CACHE = `shunno-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `shunno-pages-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -69,10 +69,21 @@ async function trimPageCache() {
   await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
 }
 
+function shouldCacheResponse(response) {
+  if (!response || !response.ok || response.type !== "basic" || response.redirected) {
+    return false;
+  }
+  const cacheControl = (response.headers.get("cache-control") ?? "").toLowerCase();
+  if (cacheControl.includes("no-store") || cacheControl.includes("private")) {
+    return false;
+  }
+  return true;
+}
+
 async function handleNavigation(request) {
   try {
-    const response = await fetch(request);
-    if (response && response.ok && response.type === "basic") {
+    const response = await fetch(request, { cache: "no-store" });
+    if (shouldCacheResponse(response)) {
       const contentType = response.headers.get("content-type") ?? "";
       if (contentType.includes("text/html")) {
         const copy = response.clone();
@@ -106,7 +117,7 @@ async function handleAsset(request) {
     return cached;
   }
   const response = await fetch(request);
-  if (response && response.ok && response.type === "basic") {
+  if (shouldCacheResponse(response)) {
     const copy = response.clone();
     await cache.put(request, copy).catch(() => undefined);
   }
