@@ -13,6 +13,7 @@ import {
   RefreshCwIcon,
   XCircleIcon,
 } from "lucide-react";
+import { QuestionMetaBadges } from "@/components/shared/question-meta-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -76,15 +77,14 @@ function QuestionCard({
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">#{index + 1}</Badge>
-          <Badge>{question.subjectName}</Badge>
-          {question.chapterName ? (
-            <Badge variant="muted">{question.chapterName}</Badge>
-          ) : null}
+          <QuestionMetaBadges
+            subjectName={question.subjectName}
+            chapterName={question.chapterName}
+            examSources={question.examSources}
+            marksLabel={t("marks", { count: question.marks })}
+          />
           <Badge variant="info">{tDifficulty(question.difficulty)}</Badge>
           <Badge variant="outline">{tTypes(question.type)}</Badge>
-          <Badge variant="secondary">
-            {t("marks", { count: question.marks })}
-          </Badge>
         </div>
 
         <h3 className="text-base leading-relaxed font-semibold text-foreground sm:text-lg">

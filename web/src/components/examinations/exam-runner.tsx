@@ -18,6 +18,7 @@ import {
   TrophyIcon,
   XIcon,
 } from "lucide-react";
+import { QuestionMetaBadges } from "@/components/shared/question-meta-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -579,15 +580,12 @@ export function ExamRunner({ sessionId }: { sessionId: string }) {
                       {t("questionLabel", { number: questionIndex + 1 })}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="muted">{question.subjectName}</Badge>
-                    {question.chapterName ? (
-                      <Badge variant="muted">{question.chapterName}</Badge>
-                    ) : null}
-                    <Badge variant="outline">
-                      {t("marks", { count: question.marks })}
-                    </Badge>
-                  </div>
+                  <QuestionMetaBadges
+                    subjectName={question.subjectName}
+                    chapterName={question.chapterName}
+                    examSources={question.examSources}
+                    marksLabel={t("marks", { count: question.marks })}
+                  />
                 </div>
 
                 <h2
@@ -901,12 +899,13 @@ function ExamResultView({
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  <Badge variant="muted">{question.subjectName}</Badge>
-                  {question.chapterName ? (
-                    <Badge variant="muted">{question.chapterName}</Badge>
-                  ) : null}
-                </div>
+                <QuestionMetaBadges
+                  className="mt-3"
+                  subjectName={question.subjectName}
+                  chapterName={question.chapterName}
+                  examSources={question.examSources}
+                  marksLabel={tResult("marksAwarded", { count: question.marks })}
+                />
 
                 <h3 className="mt-3 text-base leading-relaxed font-medium text-foreground">
                   {question.question}

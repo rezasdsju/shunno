@@ -10,6 +10,7 @@ import {
   RefreshCwIcon,
   SearchIcon,
 } from "lucide-react";
+import { QuestionMetaBadges } from "@/components/shared/question-meta-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -104,18 +105,17 @@ function QuestionCard({ question }: { question: PublicQuestion }) {
   return (
     <Card className="gap-4 py-5 shadow-sm">
       <CardContent className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          <Badge>{question.subjectName}</Badge>
-          {question.chapterName ? (
-            <Badge variant="muted">{question.chapterName}</Badge>
-          ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <QuestionMetaBadges
+            subjectName={question.subjectName}
+            chapterName={question.chapterName}
+            examSources={question.examSources}
+            marksLabel={t("card.marks", { count: question.marks })}
+          />
           <Badge variant="info">
             {t(`difficulty.${question.difficulty}`)}
           </Badge>
           <Badge variant="outline">{t(`types.${question.type}`)}</Badge>
-          <Badge variant="secondary">
-            {t("card.marks", { count: question.marks })}
-          </Badge>
         </div>
 
         <h3 className="text-base leading-relaxed font-semibold text-foreground sm:text-lg">
